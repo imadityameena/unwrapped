@@ -88,7 +88,8 @@ function Panel({ options, initial, onClose }: { options: ShareOption[]; initial?
     if (!c) return
     if (canShareFiles) setNote(p.hint.phone)
     const outcome = await shareTo(p, c)
-    if (outcome === 'saved') setNote(p.hint.computer)
+    if (outcome === 'opened-app') setNote(p.hint.app ?? p.hint.computer)
+    else if (outcome === 'saved' || outcome === 'opened-web') setNote(p.hint.computer)
     else if (outcome === 'cancelled') setNote(null)
   }
 
@@ -199,7 +200,7 @@ function Panel({ options, initial, onClose }: { options: ShareOption[]; initial?
             </div>
 
             <p className="mt-4 min-h-[2.5rem] text-sm text-mute" aria-live="polite">
-              {note ?? (canShareFiles ? 'Tap an app: your share menu opens with the image ready.' : 'On a computer the image is saved for you to post. Stories are posted from your phone.')}
+              {note ?? (canShareFiles ? 'Tap an app: your share menu opens with the image ready.' : 'Tap an app: the image is saved and the app opens.')}
             </p>
             <p className="mt-1 line-clamp-2 text-xs text-mute/70">“{picked.text}”</p>
           </div>

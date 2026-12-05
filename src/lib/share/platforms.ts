@@ -23,8 +23,10 @@ export interface Platform {
   kind: 'story' | 'post'
   /** Web compose link for post apps. */
   intent?: (text: string, url: string) => string
-  /** Shown after sharing, to say what happens next. */
-  hint: { phone: string; computer: string }
+  /** Where to send people when the image can't be handed over: the app on a phone, the website on a computer. */
+  app?: { ios: string; android: string; web: string }
+  /** What happens next: after the share menu opens, after the image is saved and the app opened, on a computer. */
+  hint: { phone: string; app?: string; computer: string }
 }
 
 const enc = encodeURIComponent
@@ -35,21 +37,48 @@ export const PLATFORMS: Platform[] = [
     name: 'Instagram Story',
     icon: siInstagram,
     kind: 'story',
-    hint: { phone: 'Pick Instagram, then “Story”.', computer: 'Image saved. Stories are posted from the Instagram app: send it to your phone.' },
+    app: {
+      ios: 'instagram://story-camera',
+      android: 'intent://story-camera#Intent;scheme=instagram;package=com.instagram.android;end',
+      web: 'https://www.instagram.com/',
+    },
+    hint: {
+      phone: 'Pick Instagram, then “Story”. Link copied: add a Link sticker and paste it so friends can tap through.',
+      app: 'Image saved: it’s the first photo in your gallery. Link copied: add a Link sticker and paste it.',
+      computer: 'Image saved and Instagram opened. Stories are posted from the phone app, so send the image to your phone.',
+    },
   },
   {
     id: 'whatsapp-status',
     name: 'WhatsApp Status',
     icon: siWhatsapp,
     kind: 'story',
-    hint: { phone: 'Pick WhatsApp, then “My status”.', computer: 'Image saved. Status is posted from the WhatsApp app: send it to your phone.' },
+    app: {
+      ios: 'whatsapp://',
+      android: 'intent://#Intent;package=com.whatsapp;action=android.intent.action.MAIN;category=android.intent.category.LAUNCHER;end',
+      web: 'https://web.whatsapp.com/',
+    },
+    hint: {
+      phone: 'Pick WhatsApp, then “My status”. Link copied: paste it as the caption to make it tappable.',
+      app: 'Image saved. In WhatsApp, open Updates → add status, pick it, and paste the copied link as the caption.',
+      computer: 'Image saved and WhatsApp Web opened. Post your status from there or from your phone.',
+    },
   },
   {
     id: 'snapchat',
     name: 'Snapchat',
     icon: siSnapchat,
     kind: 'story',
-    hint: { phone: 'Pick Snapchat, then “My Story”.', computer: 'Image saved. Send it to your phone to post it on Snapchat.' },
+    app: {
+      ios: 'snapchat://',
+      android: 'intent://#Intent;package=com.snapchat.android;action=android.intent.action.MAIN;category=android.intent.category.LAUNCHER;end',
+      web: 'https://www.snapchat.com/',
+    },
+    hint: {
+      phone: 'Pick Snapchat, then “My Story”. Link copied: attach it with the 📎 link button.',
+      app: 'Image saved. In Snapchat, pick it from Memories → Camera Roll and attach the copied link with 📎.',
+      computer: 'Image saved and Snapchat opened. Stories are posted from the phone app, so send the image to your phone.',
+    },
   },
   {
     id: 'facebook',
@@ -99,7 +128,22 @@ export interface ShareContent {
   url: string
 }
 
-export type ShareOutcome = 'shared' | 'cancelled' | 'saved'
+export type ShareOutcome = 'shared' | 'cancelled' | 'saved' | 'opened-app' | 'opened-web'
+
+const ua = typeof navigator === 'undefined' ? '' : navigator.userAgent
+const isAndroid = /Android/i.test(ua)
+const isIOS = /iPhone|iPad|iPod/i.test(ua) || (/Macintosh/.test(ua) && typeof document !== 'undefined' && 'ontouchend' in document)
+
+/** The phone's own app, or its website on a computer. Called from the tap, after the image is saved. */
+function openApp(app: NonNullable<Platform['app']>): 'opened-app' | 'opened-web' {
+  if (isAndroid || isIOS) {
+    // A same-tab jump to the app; the page stays as it is when they come back.
+    location.href = isAndroid ? app.android : app.ios
+    return 'opened-app'
+  }
+  window.open(app.web, '_blank', 'noopener,noreferrer')
+  return 'opened-web'
+}
 
 /** Copies text, quietly doing nothing where the clipboard is unavailable. */
 export async function copyText(text: string): Promise<boolean> {
@@ -117,10 +161,11 @@ export async function copyText(text: string): Promise<boolean> {
  */
 export async function shareTo(platform: Platform, { file, text, url }: ShareContent): Promise<ShareOutcome> {
   const caption = `${text} ${url}`
+  // A link inside an image can't be tapped. Story apps get the link on the clipboard for a link
+  // sticker or caption; post apps get the caption, in case the app ignores shared text.
+  void copyText(platform.kind === 'story' ? url : caption)
   if (canShareFiles) {
     // Story apps drop the image when text comes with it, so they get the image alone.
-    // Post apps get both; the caption is also copied, as some apps ignore shared text.
-    if (platform.kind === 'post') void copyText(caption)
     try {
       await navigator.share(platform.kind === 'story' ? { files: [file] } : { files: [file], text: caption })
       return 'shared'
@@ -129,10 +174,13 @@ export async function shareTo(platform: Platform, { file, text, url }: ShareCont
       // Share sheet failed: fall through to the computer behaviour.
     }
   }
-  // Open the compose page first, while the tap still counts, then save the image to attach.
-  if (platform.intent) window.open(platform.intent(text, url), '_blank', 'noopener,noreferrer')
+  // No share menu (computers, some in-app and Firefox browsers): save the image, then go to the app.
   download(file, file.name)
-  return 'saved'
+  if (platform.intent) {
+    window.open(platform.intent(text, url), '_blank', 'noopener,noreferrer')
+    return 'saved'
+  }
+  return platform.app ? openApp(platform.app) : 'saved'
 }
 
 /** The system share sheet with everything, for apps not listed. */

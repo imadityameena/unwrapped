@@ -195,7 +195,7 @@ export const SAFE_BOTTOM = H - 270
 /** Card content should end above this; the footer sits below it. */
 export const CONTENT_BOTTOM = SAFE_BOTTOM - 130
 
-/** Background, plus the footer: wordmark, year pill, URL. Returns the text color. */
+/** Background, plus the footer: wordmark, year pill, site address. Returns the text color. */
 export function frame(ctx: Ctx, mesh: Mesh, ink: boolean, year: number, opts: CardOptions): string {
   paintMesh(ctx, mesh)
   const fg = ink ? COLORS.ink : COLORS.paper
@@ -215,12 +215,16 @@ export function frame(ctx: Ctx, mesh: Mesh, ink: boolean, year: number, opts: Ca
   ctx.stroke()
   ctx.fillText(label, W - PAD - pw + 26, base - 4)
 
-  setFont(ctx, 500, 24, FONT.mono, 5)
-  ctx.globalAlpha = 0.7
-  ctx.fillText(opts.demo ? 'SAMPLE DATA · NOT REAL' : (opts.host ?? 'unwrapped').toUpperCase(), PAD, SAFE_BOTTOM)
-  ctx.textAlign = 'right'
-  ctx.fillText('MY YEAR, UNWRAPPED', W - PAD, SAFE_BOTTOM)
-  ctx.textAlign = 'left'
+  // The site address, so viewers can make their own. Lower case, the way a link is typed.
+  setFont(ctx, 500, 28, FONT.mono, 1)
+  ctx.globalAlpha = 0.8
+  ctx.fillText(ellipsize(ctx, opts.host ?? 'unwrapped', W - PAD * 2 - (opts.demo ? 260 : 0)), PAD, SAFE_BOTTOM)
+  if (opts.demo) {
+    setFont(ctx, 500, 22, FONT.mono, 4)
+    ctx.textAlign = 'right'
+    ctx.fillText('SAMPLE DATA', W - PAD, SAFE_BOTTOM)
+    ctx.textAlign = 'left'
+  }
   ctx.globalAlpha = 1
   return fg
 }
