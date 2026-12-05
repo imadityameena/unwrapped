@@ -2,6 +2,7 @@ import type { Insights, RankItem } from '../insights/types'
 import { compareDuration, hours, num } from '../format'
 import {
   CONTENT,
+  drawSummary,
   FONT,
   H,
   MESHES,
@@ -13,11 +14,8 @@ import {
   frame,
   loadFonts,
   paintGrain,
-  panel,
   roundRect,
   setFont,
-  signature,
-  sparkle,
   sparkles,
   withAlpha,
   wrap,
@@ -111,15 +109,15 @@ interface RankSpec {
 function rankCard(ctx: Ctx, i: Insights, opts: CardOptions, s: RankSpec) {
   const fg = frame(ctx, s.mesh, s.ink, i.year, opts)
   sparkles(ctx, fg)
-  eyebrow(ctx, s.kicker, PAD, 520, fg)
+  eyebrow(ctx, s.kicker, PAD, 400, fg)
 
   ctx.fillStyle = fg
   setFont(ctx, 400, 100, FONT.script)
-  ctx.fillText(s.script, PAD - 6, 640)
+  ctx.fillText(s.script, PAD - 6, 520)
 
   const [top, ...rest] = s.items
   setFont(ctx, 700, 160, FONT.display)
-  let y = bigName(ctx, top.name, 690, 170, 76)
+  let y = bigName(ctx, top.name, 570, 170, 76)
 
   setFont(ctx, 700, 42, FONT.sans)
   ctx.fillStyle = withAlpha(fg, 0.85)
@@ -161,10 +159,10 @@ function rankCard(ctx: Ctx, i: Insights, opts: CardOptions, s: RankSpec) {
 function numberCard(ctx: Ctx, i: Insights, opts: CardOptions, s: { mesh: Mesh; kicker: string; value: number; unit: string; script: string; note?: string }) {
   const fg = frame(ctx, s.mesh, true, i.year, opts)
   sparkles(ctx, fg)
-  eyebrow(ctx, s.kicker, PAD, 700, fg)
+  eyebrow(ctx, s.kicker, PAD, 620, fg)
 
   ctx.fillStyle = fg
-  let y = bigName(ctx, num(s.value), 750, 300, 120)
+  let y = bigName(ctx, num(s.value), 670, 300, 120)
 
   setFont(ctx, 600, 96, FONT.display, -1)
   ctx.fillText(s.unit, PAD, y + 120)
@@ -184,14 +182,14 @@ function personalityCard(ctx: Ctx, i: Insights, opts: CardOptions) {
   const p = i.personality!
   const fg = frame(ctx, MESHES.orchid, false, i.year, opts)
   sparkles(ctx, fg)
-  eyebrow(ctx, `my ${i.year} personality`, PAD, 640, fg)
+  eyebrow(ctx, `my ${i.year} personality`, PAD, 560, fg)
 
   ctx.fillStyle = fg
   setFont(ctx, 600, 80, FONT.display, -1)
-  ctx.fillText('I’m…', PAD, 780)
+  ctx.fillText('I’m…', PAD, 700)
 
   const size = fitFont(ctx, p.name, CONTENT, 220, 120, 400, FONT.script)
-  let y = lines(ctx, p.name, 780 + size * 1.05, size * 1.05, 2)
+  let y = lines(ctx, p.name, 700 + size * 1.05, size * 1.05, 2)
 
   setFont(ctx, 700, 50, FONT.sans)
   y = lines(ctx, p.tagline, y + 120, 64, 3)
@@ -209,68 +207,16 @@ function personalityCard(ctx: Ctx, i: Insights, opts: CardOptions) {
 function summaryCard(ctx: Ctx, i: Insights, opts: CardOptions) {
   const { music, video, personality } = i
   const fg = frame(ctx, MESHES.night, false, i.year, opts)
-  sparkle(ctx, W - 170, 330, 50, COLORS.lilac, 0.9)
-
-  ctx.fillStyle = fg
-  setFont(ctx, 700, 150, FONT.display, -4)
-  ctx.fillText(`My ${i.year}`, PAD, 390)
-  setFont(ctx, 400, 120, FONT.script)
-  ctx.fillStyle = signature(ctx, PAD, 520)
-  ctx.fillText('unwrapped.', PAD + 6, 520)
-
   const lists = [
-    music.topArtists.length > 0 && { label: 'Top artists', items: music.topArtists },
-    music.topSongs.length > 0 && { label: 'Top songs', items: music.topSongs },
-    video.topCreators.length > 0 && { label: 'Top creators', items: video.topCreators },
-  ]
-    .filter((l): l is { label: string; items: RankItem[] } => Boolean(l))
-    .slice(0, 2)
-  const gap = 36
-  let y = 600
-
-  if (lists.length > 0) {
-    const colW = lists.length === 2 ? (CONTENT - gap) / 2 : CONTENT
-    lists.forEach((list, c) => {
-      const x = PAD + c * (colW + gap)
-      panel(ctx, x, y, colW, 540)
-      eyebrow(ctx, list.label, x + 40, y + 76, fg, colW - 80, 26)
-      list.items.slice(0, 5).forEach((item, n) => {
-        const by = y + 168 + n * 78
-        setFont(ctx, 500, 30, FONT.mono)
-        ctx.fillStyle = withAlpha(fg, 0.55)
-        ctx.fillText(String(n + 1), x + 40, by)
-        setFont(ctx, 600, n === 0 ? 44 : 40, FONT.display, -0.3)
-        ctx.fillStyle = fg
-        ctx.fillText(ellipsize(ctx, item.name, colW - 130), x + 88, by)
-      })
-    })
-    y += 540 + gap
-  }
-
+    music.topArtists.length > 0 && { label: 'Top artists', items: music.topArtists.map((a) => a.name) },
+    music.topSongs.length > 0 && { label: 'Top songs', items: music.topSongs.map((s) => s.name) },
+    video.topCreators.length > 0 && { label: 'Top creators', items: video.topCreators.map((c) => c.name) },
+  ].filter((l): l is { label: string; items: string[] } => Boolean(l))
   const stats = [
     music.ms > 0 && { label: 'Minutes', value: num(music.ms / 60_000) },
     video.watches > 0 && { label: 'Videos', value: num(video.watches) },
   ].filter((s): s is { label: string; value: string } => Boolean(s))
-  if (stats.length > 0) {
-    const colW = stats.length === 2 ? (CONTENT - gap) / 2 : CONTENT
-    stats.forEach((s, c) => {
-      const x = PAD + c * (colW + gap)
-      panel(ctx, x, y, colW, 250)
-      eyebrow(ctx, s.label, x + 40, y + 76, fg, colW - 80, 26)
-      ctx.fillStyle = fg
-      fitFont(ctx, s.value, colW - 80, 110, 56, 700, FONT.display)
-      ctx.fillText(s.value, x + 40, y + 200)
-    })
-    y += 250 + gap
-  }
-
-  if (personality) {
-    panel(ctx, PAD, y, CONTENT, 240)
-    eyebrow(ctx, 'My personality', PAD + 40, y + 76, fg, CONTENT - 80, 26)
-    fitFont(ctx, personality.name, CONTENT - 80, 120, 70, 400, FONT.script)
-    ctx.fillStyle = signature(ctx, PAD + 40, CONTENT - 80)
-    ctx.fillText(personality.name, PAD + 40, y + 196)
-  }
+  drawSummary(ctx, fg, { year: i.year, lists, stats, highlight: personality ? { label: 'My personality', text: personality.name } : undefined })
 }
 
 const DRAW: Record<CardId, (ctx: Ctx, i: Insights, opts: CardOptions) => void> = {

@@ -1,6 +1,7 @@
-import { useEffect } from 'react'
-import { NavLink, Outlet } from 'react-router-dom'
+import { Suspense, useEffect } from 'react'
+import { Link, NavLink, Outlet } from 'react-router-dom'
 import { Logo } from '../ui/Logo'
+import { FEEDBACK_URL } from '../../lib/links'
 
 /** Slow-moving colour glow behind every page. */
 function Aurora() {
@@ -17,7 +18,7 @@ function Aurora() {
 }
 
 const navClass = ({ isActive }: { isActive: boolean }) =>
-  `rounded-full px-3 py-1.5 transition hover:text-paper ${isActive ? 'bg-white/10 text-paper' : ''}`
+  `whitespace-nowrap rounded-full px-2.5 py-1.5 transition sm:px-3 hover:text-paper ${isActive ? 'bg-white/10 text-paper' : ''}`
 
 /** Feeds the pointer position to whichever .spotlight card is under it. */
 function useSpotlight() {
@@ -45,7 +46,11 @@ export function Layout() {
           <Logo />
           <nav className="flex items-center gap-1 text-sm text-mute">
             <NavLink to="/guide" className={navClass}>
-              Get your data
+              <span className="sm:hidden">Guide</span>
+              <span className="hidden sm:inline">Get your data</span>
+            </NavLink>
+            <NavLink to="/faq" className={navClass}>
+              FAQ
             </NavLink>
             <NavLink to="/privacy" className={navClass}>
               Privacy
@@ -55,7 +60,10 @@ export function Layout() {
       </header>
 
       <main className="relative z-10 flex-1">
-        <Outlet />
+        {/* Pages load on demand; the header and footer stay put meanwhile. */}
+        <Suspense fallback={<div className="min-h-[60vh]" />}>
+          <Outlet />
+        </Suspense>
       </main>
 
       <footer className="relative z-10 mx-auto w-full max-w-6xl px-5 pt-10 text-xs text-mute sm:px-8">
@@ -65,6 +73,20 @@ export function Layout() {
             Made with <span className="font-script text-base text-gradient">love</span> · your files never leave your device.
           </p>
         </div>
+        <nav aria-label="More" className="mt-4 flex flex-wrap gap-x-5 gap-y-2">
+          <Link to="/quick" className="hover:text-paper">
+            Quick Mode
+          </Link>
+          <Link to="/faq" className="hover:text-paper">
+            FAQ
+          </Link>
+          <Link to="/privacy" className="hover:text-paper">
+            Privacy
+          </Link>
+          <a href={FEEDBACK_URL} target="_blank" rel="noreferrer" className="hover:text-paper">
+            Feedback & bugs ↗
+          </a>
+        </nav>
         {/* Oversized wordmark, cropped by the page edge */}
         <p
           aria-hidden

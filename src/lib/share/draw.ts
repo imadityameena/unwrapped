@@ -186,30 +186,40 @@ export const CONTENT = W - PAD * 2
 
 export const withAlpha = (hex: string, a: number) => hex + Math.round(a * 255).toString(16).padStart(2, '0')
 
-/** Background, wordmark, year pill and footer. Returns the text color. */
+/**
+ * Instagram covers about the top and bottom 250px of a story with its own UI
+ * (progress bar, profile, reply box). Text stays between these lines.
+ */
+export const SAFE_TOP = 270
+export const SAFE_BOTTOM = H - 270
+/** Card content should end above this; the footer sits below it. */
+export const CONTENT_BOTTOM = SAFE_BOTTOM - 130
+
+/** Background, plus the footer: wordmark, year pill, URL. Returns the text color. */
 export function frame(ctx: Ctx, mesh: Mesh, ink: boolean, year: number, opts: CardOptions): string {
   paintMesh(ctx, mesh)
   const fg = ink ? COLORS.ink : COLORS.paper
   ctx.fillStyle = fg
   ctx.textAlign = 'left'
 
+  const base = SAFE_BOTTOM - 54
   setFont(ctx, 600, 46, FONT.display, -0.5)
-  ctx.fillText('unwrapped', PAD, 170)
+  ctx.fillText('unwrapped', PAD, base)
 
-  setFont(ctx, 500, 30, FONT.mono, 4)
+  setFont(ctx, 500, 28, FONT.mono, 4)
   const label = String(year)
-  const pw = ctx.measureText(label).width + 52
-  roundRect(ctx, W - PAD - pw, 122, pw, 64, 32)
+  const pw = ctx.measureText(label).width + 48
+  roundRect(ctx, W - PAD - pw, base - 44, pw, 60, 30)
   ctx.strokeStyle = withAlpha(fg, 0.5)
   ctx.lineWidth = 3
   ctx.stroke()
-  ctx.fillText(label, W - PAD - pw + 28, 165)
+  ctx.fillText(label, W - PAD - pw + 26, base - 4)
 
-  setFont(ctx, 500, 26, FONT.mono, 5)
+  setFont(ctx, 500, 24, FONT.mono, 5)
   ctx.globalAlpha = 0.7
-  ctx.fillText(opts.demo ? 'SAMPLE DATA · NOT REAL' : (opts.host ?? 'unwrapped').toUpperCase(), PAD, H - 120)
+  ctx.fillText(opts.demo ? 'SAMPLE DATA · NOT REAL' : (opts.host ?? 'unwrapped').toUpperCase(), PAD, SAFE_BOTTOM)
   ctx.textAlign = 'right'
-  ctx.fillText('MY YEAR, UNWRAPPED', W - PAD, H - 120)
+  ctx.fillText('MY YEAR, UNWRAPPED', W - PAD, SAFE_BOTTOM)
   ctx.textAlign = 'left'
   ctx.globalAlpha = 1
   return fg
@@ -222,9 +232,9 @@ export function eyebrow(ctx: Ctx, text: string, x: number, y: number, fg: string
 }
 
 export function sparkles(ctx: Ctx, fg: string) {
-  sparkle(ctx, W - 170, 420, 54, fg, 0.85)
-  sparkle(ctx, W - 250, 520, 30, fg, 0.6)
-  sparkle(ctx, 150, H - 320, 40, fg, 0.5)
+  sparkle(ctx, W - 170, 330, 54, fg, 0.85)
+  sparkle(ctx, W - 250, 430, 30, fg, 0.6)
+  sparkle(ctx, W - 150, CONTENT_BOTTOM - 40, 40, fg, 0.5)
 }
 
 export function panel(ctx: Ctx, x: number, y: number, w: number, h: number) {
@@ -234,4 +244,69 @@ export function panel(ctx: Ctx, x: number, y: number, w: number, h: number) {
   ctx.strokeStyle = 'rgba(255,255,255,0.14)'
   ctx.lineWidth = 2
   ctx.stroke()
+}
+
+export interface SummarySpec {
+  year: number
+  /** Up to two lists, side by side. */
+  lists: { label: string; items: string[] }[]
+  /** Up to two big numbers or words. */
+  stats: { label: string; value: string }[]
+  /** One last line in script, e.g. the personality. */
+  highlight?: { label: string; text: string }
+}
+
+/** The "My 2026, unwrapped." summary layout shared by the full and Quick Mode cards. */
+export function drawSummary(ctx: Ctx, fg: string, s: SummarySpec) {
+  sparkle(ctx, W - 170, 320, 50, COLORS.lilac, 0.9)
+  ctx.fillStyle = fg
+  setFont(ctx, 700, 150, FONT.display, -4)
+  ctx.fillText(`My ${s.year}`, PAD, 390)
+  setFont(ctx, 400, 120, FONT.script)
+  ctx.fillStyle = signature(ctx, PAD, 520)
+  ctx.fillText('unwrapped.', PAD + 6, 505)
+
+  const gap = 24
+  let y = 560
+  const lists = s.lists.slice(0, 2)
+  if (lists.length) {
+    const colW = lists.length === 2 ? (CONTENT - gap) / 2 : CONTENT
+    lists.forEach((list, c) => {
+      const x = PAD + c * (colW + gap)
+      panel(ctx, x, y, colW, 460)
+      eyebrow(ctx, list.label, x + 40, y + 70, fg, colW - 80, 26)
+      list.items.slice(0, 5).forEach((name, n) => {
+        const by = y + 150 + n * 70
+        setFont(ctx, 500, 30, FONT.mono)
+        ctx.fillStyle = withAlpha(fg, 0.55)
+        ctx.fillText(String(n + 1), x + 40, by)
+        setFont(ctx, 600, n === 0 ? 44 : 40, FONT.display, -0.3)
+        ctx.fillStyle = fg
+        ctx.fillText(ellipsize(ctx, name, colW - 130), x + 88, by)
+      })
+    })
+    y += 460 + gap
+  }
+
+  const stats = s.stats.slice(0, 2)
+  if (stats.length) {
+    const colW = stats.length === 2 ? (CONTENT - gap) / 2 : CONTENT
+    stats.forEach((st, c) => {
+      const x = PAD + c * (colW + gap)
+      panel(ctx, x, y, colW, 220)
+      eyebrow(ctx, st.label, x + 40, y + 70, fg, colW - 80, 26)
+      ctx.fillStyle = fg
+      fitFont(ctx, st.value, colW - 80, 100, 48, 700, FONT.display)
+      ctx.fillText(ellipsize(ctx, st.value, colW - 80), x + 40, y + 175)
+    })
+    y += 220 + gap
+  }
+
+  if (s.highlight && y + 210 <= CONTENT_BOTTOM) {
+    panel(ctx, PAD, y, CONTENT, 210)
+    eyebrow(ctx, s.highlight.label, PAD + 40, y + 70, fg, CONTENT - 80, 26)
+    fitFont(ctx, s.highlight.text, CONTENT - 80, 110, 60, 400, FONT.script)
+    ctx.fillStyle = signature(ctx, PAD + 40, CONTENT - 80)
+    ctx.fillText(ellipsize(ctx, s.highlight.text, CONTENT - 80), PAD + 40, y + 168)
+  }
 }

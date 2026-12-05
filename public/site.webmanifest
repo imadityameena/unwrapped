@@ -1,0 +1,13 @@
+{
+  "name": "Unwrapped",
+  "short_name": "Unwrapped",
+  "description": "Your Spotify and YouTube year, combined into one story.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#09080F",
+  "theme_color": "#09080F",
+  "icons": [
+    { "src": "/icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable" }
+  ]
+}

@@ -93,6 +93,30 @@ function Summary({ dataset, onStartOver }: { dataset: Dataset; onStartOver: () =
   const { report, years, enrichment } = dataset
   const latest = years[0]
 
+  if (!latest) {
+    // Files were valid exports but held no plays or videos (e.g. watch history was paused).
+    return (
+      <>
+        <h1 className="font-display text-5xl font-semibold tracking-tight">
+          Nothing to <span className="font-script font-normal tracking-normal text-gradient">unwrap</span> yet.
+        </h1>
+        <p className="mt-4 max-w-xl text-mute">
+          These files are the right kind of export, but they don't contain any plays or videos. If your YouTube watch history was turned off, Takeout has nothing to
+          export. For Spotify, check that you uploaded the streaming history zip, not just your account details.
+        </p>
+        <div className="mt-8 flex flex-wrap gap-3">
+          <Button onClick={onStartOver}>Try other files</Button>
+          <LinkButton variant="ghost" to="/quick">
+            Use Quick Mode instead
+          </LinkButton>
+          <LinkButton variant="ghost" to="/faq">
+            FAQ
+          </LinkButton>
+        </div>
+      </>
+    )
+  }
+
   return (
     <>
       <h1 className="font-display text-5xl font-semibold tracking-tight">Your history is <span className="font-script font-normal tracking-normal text-gradient">ready.</span></h1>

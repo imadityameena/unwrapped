@@ -3,10 +3,25 @@
   <head>
     <meta charset="UTF-8" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <link rel="manifest" href="/site.webmanifest" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-    <meta name="theme-color" content="#0B0A10" />
-    <meta name="description" content="Unwrapped — your Spotify and YouTube year, combined into one story. Processed entirely in your browser." />
+    <meta name="theme-color" content="#09080F" />
     <title>Unwrapped — Your whole year, one story</title>
+    <meta name="description" content="Your Spotify and YouTube year, combined into one story you can share. Processed entirely in your browser: nothing is uploaded." />
+    <link rel="canonical" href="__SITE_URL__/" />
+
+    <!-- Link previews (WhatsApp, iMessage, X, LinkedIn…). __SITE_URL__ is filled in at build time, see vite.config.ts. -->
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="Unwrapped" />
+    <meta property="og:title" content="Unwrapped — Your whole year, one story" />
+    <meta property="og:description" content="Spotify + YouTube, combined into one recap you can share. Made in your browser. Nothing is uploaded." />
+    <meta property="og:url" content="__SITE_URL__/" />
+    <meta property="og:image" content="__SITE_URL__/og.png" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content="Unwrapped: example recap cards with top artists, songs and minutes" />
+    <meta name="twitter:card" content="summary_large_image" />
     <link rel="preconnect" href="https://api.fontshare.com" crossorigin />
     <!-- One family per request: asking for both in one URL makes Fontshare return other fonts instead of Satoshi. -->
     <link rel="stylesheet" href="https://api.fontshare.com/v2/css?f[]=clash-display@500,600,700&display=swap" />

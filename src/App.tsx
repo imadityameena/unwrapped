@@ -1,19 +1,36 @@
-import { useEffect } from 'react'
+import { Suspense, lazy, useEffect } from 'react'
 import { MotionConfig } from 'motion/react'
-import { Route, Routes } from 'react-router-dom'
+import { Route, Routes, useLocation } from 'react-router-dom'
 import { Layout } from './components/layout/Layout'
 import Landing from './pages/Landing'
-import Upload from './pages/Upload'
-import Processing from './pages/Processing'
-import Recap from './pages/Recap'
-import Story from './pages/Story'
-import Share from './pages/Share'
-import Quick from './pages/Quick'
-import QuickStory from './pages/QuickStory'
-import Guide from './pages/Guide'
-import Privacy from './pages/Privacy'
 import { LinkButton } from './components/ui/Button'
 import { useDatasetStore } from './store/datasetStore'
+
+// Everything past the first screens loads on demand, so the landing page stays light.
+const Upload = lazy(() => import('./pages/Upload'))
+const Processing = lazy(() => import('./pages/Processing'))
+const Recap = lazy(() => import('./pages/Recap'))
+const Story = lazy(() => import('./pages/Story'))
+const Share = lazy(() => import('./pages/Share'))
+const Quick = lazy(() => import('./pages/Quick'))
+const QuickStory = lazy(() => import('./pages/QuickStory'))
+const Guide = lazy(() => import('./pages/Guide'))
+const Faq = lazy(() => import('./pages/Faq'))
+const Privacy = lazy(() => import('./pages/Privacy'))
+
+const TITLES: Record<string, string> = {
+  '/': 'Unwrapped — Your whole year, one story',
+  '/upload': 'Upload your exports · Unwrapped',
+  '/processing': 'Reading your data… · Unwrapped',
+  '/recap': 'Your recap · Unwrapped',
+  '/story': 'Your story · Unwrapped',
+  '/share': 'Share cards · Unwrapped',
+  '/quick': 'Quick Mode · Unwrapped',
+  '/quick/story': 'Your quick story · Unwrapped',
+  '/guide': 'Get your data · Unwrapped',
+  '/faq': 'FAQ · Unwrapped',
+  '/privacy': 'Privacy · Unwrapped',
+}
 
 function NotFound() {
   return (
@@ -28,15 +45,35 @@ function NotFound() {
 
 export default function App() {
   const restore = useDatasetStore((s) => s.restore)
+  const { pathname } = useLocation()
+
   useEffect(() => {
     restore()
   }, [restore])
 
+  useEffect(() => {
+    document.title = TITLES[pathname.replace(/\/+$/, '') || '/'] ?? 'Nothing here · Unwrapped'
+  }, [pathname])
+
   return (
     <MotionConfig reducedMotion="user">
       <Routes>
-        <Route path="story" element={<Story />} />
-        <Route path="quick/story" element={<QuickStory />} />
+        <Route
+          path="story"
+          element={
+            <Suspense fallback={null}>
+              <Story />
+            </Suspense>
+          }
+        />
+        <Route
+          path="quick/story"
+          element={
+            <Suspense fallback={null}>
+              <QuickStory />
+            </Suspense>
+          }
+        />
         <Route element={<Layout />}>
           <Route index element={<Landing />} />
           <Route path="upload" element={<Upload />} />
@@ -45,6 +82,7 @@ export default function App() {
           <Route path="share" element={<Share />} />
           <Route path="quick" element={<Quick />} />
           <Route path="guide" element={<Guide />} />
+          <Route path="faq" element={<Faq />} />
           <Route path="privacy" element={<Privacy />} />
           <Route path="*" element={<NotFound />} />
         </Route>
