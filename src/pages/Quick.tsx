@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type DragEvent } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { InviteButton } from '../components/compare/InviteButton'
+import { ScreenshotGuide } from '../components/quick/ScreenshotGuide'
 import { ShareSheet } from '../components/share/ShareSheet'
 import { Button } from '../components/ui/Button'
 import { Reveal } from '../components/ui/Reveal'
@@ -192,7 +193,10 @@ export default function Quick() {
       {error && <p className="mt-6 rounded-2xl border border-video/40 bg-video/10 px-5 py-4 text-sm">{error}</p>}
 
       {step.name === 'pick' && (
-        <PickStep shots={shots} onFiles={addFiles} onRemove={(n) => setShots((s) => s.filter((_, i) => i !== n))} onRead={read} onManual={() => setStep({ name: 'review' })} />
+        <>
+          <PickStep shots={shots} onFiles={addFiles} onRemove={(n) => setShots((s) => s.filter((_, i) => i !== n))} onRead={read} onManual={() => setStep({ name: 'review' })} />
+          <ScreenshotGuide />
+        </>
       )}
 
       {step.name === 'reading' && <ReadingStep step={step} total={shots.length} />}
