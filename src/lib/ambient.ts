@@ -2,7 +2,7 @@
  * Background music, made live in the browser with Web Audio: no audio files to download or
  * license, and it never repeats exactly. Two moods:
  * - calm: the website. Slow, warm pad chords, a few soft bells, a long reverb.
- * - recap: the story. A relaxed lo-fi groove: soft drums, bass, warm keys and a little melody.
+ * - recap: the story. An upbeat funk groove: punchy drums, a bouncy bass, chord stabs and fills.
  * Moving between them crossfades. Browsers only allow sound after a tap or key press, so it
  * starts on the first one (unless the visitor turned it off), and keeps playing across pages.
  */
@@ -164,57 +164,101 @@ function calm(c: AudioContext, bus: AudioNode): Player {
   }
 }
 
-// Recap: a lo-fi groove at 84 bpm over Fmaj7 → Em7 → Dm7 → Cmaj7, two bars each.
+// Recap: an upbeat funk groove at 104 bpm, one chord a bar: Dm9 → G13 → Cmaj9 → A7.
+// Punchy kick, claps on 2 and 4, busy hats, a bouncy plucked bass and offbeat chord stabs.
 function recap(c: AudioContext, bus: AudioNode): Player {
-  const BPM = 84
-  const STEP = 60 / BPM / 2 // eighth notes
-  const SWING = STEP * 0.18
+  const BPM = 104
+  const STEP = 60 / BPM / 4 // sixteenth notes
+  const SWING = STEP * 0.12
   const CHORDS = [
-    { root: 41, keys: [53, 57, 60, 64] },
-    { root: 40, keys: [52, 55, 59, 62] },
-    { root: 38, keys: [50, 53, 57, 60] },
-    { root: 36, keys: [48, 52, 55, 59] },
+    { root: 38, keys: [53, 57, 60, 64], scale: [62, 65, 67, 69, 72, 74] },
+    { root: 43, keys: [53, 59, 64, 67], scale: [62, 65, 67, 71, 74, 76] },
+    { root: 36, keys: [52, 55, 59, 62], scale: [60, 64, 67, 69, 72, 76] },
+    { root: 45, keys: [55, 61, 64, 67], scale: [61, 64, 67, 69, 73, 76] },
   ]
+  // Bass: [step in bar, semitones above the root].
+  const BASS: [number, number][] = [[0, 0], [3, 12], [6, 0], [8, 7], [10, 10], [11, 12], [14, 0]]
+  const STABS = [2, 7, 10, 13]
   const noise = makeNoise(c)
 
   const out = c.createGain()
   out.gain.value = 0
   out.connect(bus)
-  const room = makeReverb(c, 2.5)
+  const room = makeReverb(c, 1.6)
   const wet = c.createGain()
-  wet.gain.value = 0.35
+  wet.gain.value = 0.25
   room.connect(wet).connect(out)
-  // Warm, slightly dull keys, like an old record.
-  const keys = c.createBiquadFilter()
-  keys.type = 'lowpass'
-  keys.frequency.value = 1500
-  keys.connect(out)
-  keys.connect(room)
 
   const kick = (at: number, level: number) => {
     const o = c.createOscillator()
     const g = c.createGain()
-    o.frequency.setValueAtTime(110, at)
-    o.frequency.exponentialRampToValueAtTime(42, at + 0.14)
+    o.frequency.setValueAtTime(140, at)
+    o.frequency.exponentialRampToValueAtTime(48, at + 0.1)
     g.gain.setValueAtTime(level, at)
-    g.gain.exponentialRampToValueAtTime(0.0001, at + 0.38)
+    g.gain.exponentialRampToValueAtTime(0.0001, at + 0.3)
     o.connect(g).connect(out)
     o.start(at)
-    o.stop(at + 0.4)
+    o.stop(at + 0.32)
   }
   const hiss = (at: number, level: number, decay: number, type: BiquadFilterType, freq: number, toRoom: boolean) => {
-    const s = c.createBufferSource()
-    s.buffer = noise
+    const src = c.createBufferSource()
+    src.buffer = noise
     const f = c.createBiquadFilter()
     f.type = type
     f.frequency.value = freq
     const g = c.createGain()
     g.gain.setValueAtTime(level, at)
     g.gain.exponentialRampToValueAtTime(0.0001, at + decay)
-    s.connect(f).connect(g).connect(out)
+    src.connect(f).connect(g).connect(out)
     if (toRoom) g.connect(room)
-    s.start(at, Math.random() * 0.5)
-    s.stop(at + decay + 0.02)
+    src.start(at, Math.random() * 0.5)
+    src.stop(at + decay + 0.02)
+  }
+  // A clap: a few quick bursts of noise.
+  const clap = (at: number, level: number) => {
+    for (const d of [0, 0.012, 0.024]) hiss(at + d, level * (d ? 0.6 : 1), d === 0.024 ? 0.16 : 0.03, 'bandpass', 1500, true)
+  }
+  // A plucked funk bass: a buzzy wave through a filter that snaps shut.
+  const bass = (at: number, midi: number, length: number) => {
+    const o = c.createOscillator()
+    o.type = 'sawtooth'
+    o.frequency.value = hz(midi)
+    const f = c.createBiquadFilter()
+    f.type = 'lowpass'
+    f.Q.value = 6
+    f.frequency.setValueAtTime(1400, at)
+    f.frequency.exponentialRampToValueAtTime(180, at + 0.18)
+    const g = c.createGain()
+    g.gain.setValueAtTime(0.0001, at)
+    g.gain.linearRampToValueAtTime(0.16, at + 0.01)
+    g.gain.setValueAtTime(0.16, at + length * 0.7)
+    g.gain.exponentialRampToValueAtTime(0.0001, at + length)
+    o.connect(f).connect(g).connect(out)
+    o.start(at)
+    o.stop(at + length + 0.02)
+  }
+  // A short, bright chord stab, like a funk keyboard.
+  const stab = (at: number, notes: number[], level: number) => {
+    const f = c.createBiquadFilter()
+    f.type = 'lowpass'
+    f.frequency.value = 2600
+    const g = c.createGain()
+    g.gain.setValueAtTime(0, at)
+    g.gain.linearRampToValueAtTime(level, at + 0.008)
+    g.gain.exponentialRampToValueAtTime(0.0001, at + 0.22)
+    f.connect(g)
+    g.connect(out)
+    g.connect(room)
+    for (const midi of notes) {
+      for (const type of ['square', 'triangle'] as const) {
+        const o = c.createOscillator()
+        o.type = type
+        o.frequency.value = hz(midi)
+        o.connect(f)
+        o.start(at)
+        o.stop(at + 0.25)
+      }
+    }
   }
 
   let next = 0
@@ -227,24 +271,23 @@ function recap(c: AudioContext, bus: AudioNode): Player {
     },
     schedule(until) {
       while (next < until) {
-        const inBar = step % 8
-        const chord = CHORDS[Math.floor(step / 16) % CHORDS.length]
-        // Offbeats lag a little: the lazy lo-fi swing.
+        const inBar = step % 16
+        const bar = Math.floor(step / 16)
+        const chord = CHORDS[bar % CHORDS.length]
         const at = next + (inBar % 2 ? SWING : 0)
 
-        if (inBar === 0 || inBar === 5) kick(at, inBar === 0 ? 0.55 : 0.35)
-        if (inBar === 2 || inBar === 6) hiss(at, 0.12, 0.2, 'bandpass', 1800, true)
-        hiss(at, inBar % 2 ? 0.02 : 0.035, 0.05, 'highpass', 7000, false)
+        if (inBar === 0 || inBar === 6 || inBar === 10) kick(at, inBar === 0 ? 0.6 : 0.45)
+        if (inBar === 4 || inBar === 12) clap(at, 0.16)
+        if ((inBar === 7 || inBar === 15) && Math.random() < 0.5) hiss(at, 0.035, 0.08, 'bandpass', 2200, false) // ghost notes
+        if (inBar === 14) hiss(at, 0.05, 0.22, 'highpass', 8000, false) // open hat
+        else hiss(at, inBar % 4 === 2 ? 0.04 : 0.018, 0.035, 'highpass', 8000, false)
 
-        if (inBar === 0) {
-          // Keys struck at each bar, and the bass on the root.
-          pad(c, keys, at, STEP * 7.5, chord.keys, 0.035, 0.04)
-          pluck(c, [out], at, chord.root, 0.22, STEP * 3.5, 'triangle')
-        }
-        if (inBar === 5) pluck(c, [out], at, chord.root + (step % 16 < 8 ? 7 : 12), 0.15, STEP * 2.5, 'triangle')
-        // A sparse melody from the chord's own notes, an octave up.
-        if ((inBar === 3 || inBar === 6 || inBar === 7) && Math.random() < 0.45) {
-          pluck(c, [keys, room], at, chord.keys[Math.floor(Math.random() * chord.keys.length)] + 12, 0.05, 1.4)
+        const b = BASS.find(([s]) => s === inBar)
+        if (b) bass(at, chord.root + b[1], STEP * (inBar === 0 ? 2 : 1.4))
+        if (STABS.includes(inBar)) stab(at, chord.keys, inBar === 2 ? 0.035 : 0.025)
+        // Melody fills: now and then, a quick run of notes in the last beat of a bar.
+        if (bar % 2 === 1 && inBar >= 12 && Math.random() < 0.55) {
+          pluck(c, [out, room], at, chord.scale[Math.floor(Math.random() * chord.scale.length)] + 12, 0.04, 0.5, 'triangle')
         }
 
         step++
@@ -346,7 +389,7 @@ export function stopMusic() {
   }, 1400)
 }
 
-/** Switches between the website's calm music and the recap's groove, with a crossfade. */
+/** Switches between the website's calm music and the recap's funk groove, with a crossfade. */
 export function setMood(next: Mood) {
   if (next === mood) return
   const prev = mood
