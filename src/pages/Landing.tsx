@@ -1,9 +1,11 @@
 import { motion } from 'motion/react'
 import type { ReactNode } from 'react'
-import { Link } from 'react-router-dom'
+import { Link, useNavigate } from 'react-router-dom'
 import { LinkButton, Button } from '../components/ui/Button'
 import { Marquee, Sparkle, SpinningSticker, Squiggle } from '../components/ui/Decor'
 import { Reveal } from '../components/ui/Reveal'
+import { Tile } from '../components/ui/Tile'
+import { useDatasetStore } from '../store/datasetStore'
 
 function PreviewCard({
   className,
@@ -52,6 +54,8 @@ const STEPS = [
 ]
 
 export default function Landing() {
+  const loadDemo = useDatasetStore((s) => s.loadDemo)
+  const navigate = useNavigate()
   return (
     <>
       <section className="relative mx-auto grid max-w-6xl grid-cols-1 items-center gap-14 px-5 pb-20 pt-10 sm:px-8 lg:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)] lg:gap-8 lg:pt-20">
@@ -77,7 +81,13 @@ export default function Landing() {
             <LinkButton to="/upload">
               Get started <span className="transition-transform duration-300 group-hover:translate-x-1">→</span>
             </LinkButton>
-            <Button variant="ghost" disabled title="Coming soon">
+            <Button
+              variant="ghost"
+              onClick={() => {
+                loadDemo()
+                navigate('/recap')
+              }}
+            >
               Try with sample data
             </Button>
           </div>
@@ -216,15 +226,6 @@ const TOP_CREATORS = [
   { name: 'Late Night Lofi', meta: '139 videos' },
 ]
 
-function Tile({ className = '', children }: { className?: string; children: ReactNode }) {
-  return (
-    <div
-      className={`spotlight glass relative h-full overflow-hidden rounded-card p-6 transition duration-300 hover:-translate-y-1 ${className}`}
-    >
-      {children}
-    </div>
-  )
-}
 
 function RankList({ items, tone }: { items: { name: string; meta?: string }[]; tone: 'music' | 'video' }) {
   return (

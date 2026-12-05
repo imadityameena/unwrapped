@@ -2,6 +2,7 @@ import { create } from 'zustand'
 import type { DetectedFile } from '../lib/detect/detectFiles'
 import type { Dataset } from '../lib/data/types'
 import type { PipelineMessage, PipelineRequest, PipelineStep } from '../lib/pipeline/messages'
+import { makeDemoDataset } from '../lib/demo/demoDataset'
 import { deleteAllData, loadDataset } from '../lib/storage/db'
 
 export type DatasetStatus = 'idle' | 'loading' | 'processing' | 'done' | 'error'
@@ -23,6 +24,8 @@ interface DatasetState {
   /** Loads a dataset saved on a previous visit, if any. */
   restore: () => Promise<void>
   process: (files: DetectedFile[]) => Promise<void>
+  /** Shows the made-up sample year. Not saved: a reload brings back real data, if any. */
+  loadDemo: () => void
   forget: () => Promise<void>
 }
 
@@ -83,6 +86,12 @@ export const useDatasetStore = create<DatasetState>((set, get) => ({
       }
       w.postMessage(request)
     })
+  },
+
+  loadDemo() {
+    worker?.terminate()
+    worker = null
+    set({ status: 'done', dataset: makeDemoDataset(), progress: null, error: null, processedFrom: null })
   },
 
   async forget() {

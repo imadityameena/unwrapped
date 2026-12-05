@@ -86,6 +86,8 @@ export interface CleaningReport {
 
 export interface Dataset {
   version: 1
+  /** Generated sample data: never saved, never mixed with real data. */
+  demo?: boolean
   createdAt: number
   listens: Listen[]
   watches: Watch[]

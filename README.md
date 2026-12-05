@@ -41,10 +41,12 @@ src/
     parse/       Spotify + YouTube parsers → normalized records
     data/        Data model (types.ts) and cleaning (dedupe, overlap, year totals)
     enrich/      YouTube Data API video lookups (IDs only)
+    insights/    computeInsights(dataset, year) + the 12 personalities
+    demo/        Generated sample year for "Try with sample data"
     storage/     IndexedDB: saved dataset + video lookup cache
     pipeline/    Messages between the page and the worker
   workers/       pipeline.worker.ts: read → parse → clean → enrich → save
-  pages/         Landing, Upload, Processing, Guide, Privacy
+  pages/         Landing, Upload, Processing, Recap, Guide, Privacy
   store/         Global state (Zustand)
   index.css      Theme tokens: colors, fonts, utilities
 ```
@@ -64,7 +66,7 @@ If Takeout was exported as HTML, the upload page explains how to re-export as JS
 
 - [x] **Phase 1, Foundation:** theme, landing, upload, zip reading, file detection
 - [x] **Phase 2, Data:** parsers, normalization, cleaning, Web Worker, YouTube enrichment, IndexedDB
-- [ ] **Phase 3, Insights:** single-platform and cross-platform insights, archetypes, demo dataset
+- [x] **Phase 3, Insights:** single-platform and cross-platform insights, archetypes, demo dataset
 - [ ] **Phase 4, Experience:** story player, slides, animations
 - [ ] **Phase 5, Sharing:** share cards, PNG export, Web Share API
 - [ ] **Phase 6, Quick Mode:** screenshot upload + OCR

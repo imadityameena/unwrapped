@@ -68,7 +68,7 @@ export function Layout() {
         {/* Oversized wordmark, cropped by the page edge */}
         <p
           aria-hidden
-          className="pointer-events-none mt-8 select-none bg-gradient-to-b from-white/[0.13] to-transparent bg-clip-text text-center font-display text-[18vw] font-bold leading-[0.78] tracking-tighter text-transparent xl:text-[13rem]"
+          className="pointer-events-none mt-8 select-none bg-gradient-to-b from-white/[0.13] to-transparent bg-clip-text text-center font-display text-[16vw] font-bold leading-[0.78] tracking-tighter text-transparent xl:text-[11.5rem]"
         >
           unwrapped
         </p>

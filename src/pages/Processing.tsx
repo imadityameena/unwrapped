@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { Navigate, useNavigate } from 'react-router-dom'
-import { Button } from '../components/ui/Button'
+import { Button, LinkButton } from '../components/ui/Button'
 import type { Dataset } from '../lib/data/types'
 import type { PipelineStep } from '../lib/pipeline/messages'
 import { useDatasetStore, type Progress } from '../store/datasetStore'
@@ -143,13 +143,14 @@ function Summary({ dataset, onStartOver }: { dataset: Dataset; onStartOver: () =
       </button>
       {showDetails && <CleaningDetails dataset={dataset} />}
 
-      <p className="mt-10 glass rounded-2xl p-4 text-sm text-mute">
-        Your story is the next step to be built.
-      </p>
-
-      <Button variant="ghost" className="mt-6" onClick={onStartOver}>
-        Delete my data and start over
-      </Button>
+      <div className="mt-10 flex flex-wrap gap-3">
+        <LinkButton to="/recap">
+          See your recap <span className="transition-transform duration-300 group-hover:translate-x-1">→</span>
+        </LinkButton>
+        <Button variant="ghost" onClick={onStartOver}>
+          Delete my data and start over
+        </Button>
+      </div>
     </>
   )
 }
