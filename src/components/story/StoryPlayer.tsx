@@ -4,6 +4,8 @@ import { useCallback, useEffect, useRef, useState, type PointerEvent, type React
 export interface StoryControls {
   restart: () => void
   close: () => void
+  /** Opens the share panel, when the player has one. */
+  share?: () => void
 }
 
 export interface Slide {
@@ -25,7 +27,21 @@ const HOLD_MS = 220
  * Full-screen story: progress bars, auto-advance, tap left/right to move,
  * press and hold to pause, arrow keys, space to pause, Escape to close.
  */
-export function StoryPlayer({ slides, label, onClose }: { slides: Slide[]; label: string; onClose: () => void }) {
+export function StoryPlayer({
+  slides,
+  label,
+  onClose,
+  onShare,
+  suspended = false,
+}: {
+  slides: Slide[]
+  label: string
+  onClose: () => void
+  /** Shows a share button; called with the slide on screen. */
+  onShare?: (slide: Slide) => void
+  /** Something is open over the story (the share panel): pause, and leave the keyboard to it. */
+  suspended?: boolean
+}) {
   const [index, setIndex] = useState(0)
   const [held, setHeld] = useState(false)
   const [userPaused, setUserPaused] = useState(false)
@@ -36,7 +52,7 @@ export function StoryPlayer({ slides, label, onClose }: { slides: Slide[]; label
   const last = slides.length - 1
   const slide = slides[Math.min(index, last)]
   const duration = slide.duration ?? DEFAULT_DURATION
-  const paused = held || userPaused || hidden
+  const paused = held || userPaused || hidden || suspended
 
   const next = useCallback(() => setIndex((i) => Math.min(i + 1, last)), [last])
   const prev = useCallback(() => setIndex((i) => Math.max(i - 1, 0)), [])
@@ -46,10 +62,12 @@ export function StoryPlayer({ slides, label, onClose }: { slides: Slide[]; label
       setIndex(0)
     },
     close: onClose,
+    share: onShare && (() => onShare(slide)),
   }
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
+      if (suspended) return
       if (e.key === 'ArrowRight') next()
       else if (e.key === 'ArrowLeft') prev()
       else if (e.key === 'Escape') onClose()
@@ -65,7 +83,7 @@ export function StoryPlayer({ slides, label, onClose }: { slides: Slide[]; label
       window.removeEventListener('keydown', onKey)
       document.removeEventListener('visibilitychange', onVisibility)
     }
-  }, [next, prev, onClose])
+  }, [next, prev, onClose, suspended])
 
   const isControl = (e: PointerEvent) => (e.target as HTMLElement).closest('button, a') !== null
 
@@ -156,6 +174,11 @@ export function StoryPlayer({ slides, label, onClose }: { slides: Slide[]; label
                   <path d="M7 5h3.5v14H7zM13.5 5H17v14h-3.5z" fill="currentColor" />
                 )}
               </IconButton>
+              {onShare && (
+                <IconButton label="Share this slide" onClick={() => onShare(slide)}>
+                  <path d="M12 15V3m0 0L7.5 7.5M12 3l4.5 4.5M5 12v7.5h14V12" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" fill="none" />
+                </IconButton>
+              )}
               <IconButton label="Close story" onClick={onClose}>
                 <path d="M6 6l12 12M18 6L6 18" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" />
               </IconButton>

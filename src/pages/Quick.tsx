@@ -1,12 +1,12 @@
 import { useEffect, useRef, useState, type DragEvent } from 'react'
 import { useNavigate } from 'react-router-dom'
+import { ShareSheet } from '../components/share/ShareSheet'
 import { Button } from '../components/ui/Button'
 import { Reveal } from '../components/ui/Reveal'
-import { renderQuickCard } from '../lib/quick/card'
 import { createReader, UnreadableImageError, type Reader } from '../lib/quick/ocr'
 import { buildRecap, platformsOf } from '../lib/quick/recap'
 import { SOURCE_NAMES, emptyPlatform, hasContent, type QuickPlatform, type QuickRecap, type QuickSong, type QuickSource, type ScreenshotReading } from '../lib/quick/types'
-import { canShareFiles, download, share } from '../lib/share/actions'
+import { quickOptions } from '../lib/share/options'
 import { useQuickStore } from '../store/quickStore'
 
 const MAX_SHOTS = 10
@@ -54,7 +54,7 @@ export default function Quick() {
   const [draft, setDraft] = useState<QuickRecap>(saved ?? { year: defaultYear(), platforms: { spotify: emptyPlatform() } })
   const [error, setError] = useState<string | null>(null)
   const [notice, setNotice] = useState<string | null>(null)
-  const [making, setMaking] = useState(false)
+  const [sharing, setSharing] = useState(false)
   /** The OCR engine. Starts loading as soon as a screenshot is added, so reading can begin at once. */
   const loading = useRef<Promise<Reader> | null>(null)
   const reader = useRef<Reader | null>(null)
@@ -164,16 +164,6 @@ export default function Quick() {
     navigate('/quick/story')
   }
 
-  const saveCard = async () => {
-    setMaking(true)
-    try {
-      const file = await renderQuickCard(clean, { host: location.host })
-      if (canShareFiles) await share([file])
-      else download(file, file.name)
-    } finally {
-      setMaking(false)
-    }
-  }
 
   const startOver = () => {
     setShots([])
@@ -240,14 +230,15 @@ export default function Quick() {
             <Button disabled={!ready} onClick={play}>
               ▶ Play my quick recap
             </Button>
-            <Button variant="ghost" disabled={!ready || making} onClick={saveCard}>
-              {making ? 'Drawing…' : canShareFiles ? 'Share card' : 'Save share card'}
+            <Button variant="ghost" disabled={!ready} onClick={() => setSharing(true)}>
+              Share
             </Button>
             <Button variant="ghost" onClick={startOver}>
               Start over
             </Button>
           </div>
           {!ready && <p className="mt-3 text-sm text-mute">Add at least one artist, song, genre or minute count.</p>}
+          <ShareSheet open={sharing && ready} options={sharing ? quickOptions(clean) : []} onClose={() => setSharing(false)} />
         </div>
       )}
 

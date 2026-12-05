@@ -1,5 +1,6 @@
-import { useMemo, type ReactNode } from 'react'
+import { useMemo, useState, type ReactNode } from 'react'
 import { Link, Navigate, useNavigate, useSearchParams } from 'react-router-dom'
+import { ShareSheet } from '../components/share/ShareSheet'
 import { Button, LinkButton } from '../components/ui/Button'
 import { Heatmap, MonthBars } from '../components/ui/Charts'
 import { Sparkle } from '../components/ui/Decor'
@@ -8,6 +9,7 @@ import { Tile, TileLabel } from '../components/ui/Tile'
 import { computeInsights } from '../lib/insights/compute'
 import type { Insights, RankItem } from '../lib/insights/types'
 import { WEEKDAYS, compareDuration, dayLabel, hourLabel, hours, minutes, num, pct } from '../lib/format'
+import { cardOptions } from '../lib/share/options'
 import { useDatasetStore } from '../store/datasetStore'
 import { useUploadStore } from '../store/uploadStore'
 
@@ -21,6 +23,8 @@ export default function Recap() {
   const asked = Number(params.get('year'))
   const year = dataset?.years.some((y) => y.year === asked) ? asked : (dataset?.years[0]?.year ?? null)
   const insights = useMemo(() => (dataset && year !== null ? computeInsights(dataset, year) : null), [dataset, year])
+  const shareOptions = useMemo(() => (insights ? cardOptions(insights, !!dataset?.demo) : []), [insights, dataset?.demo])
+  const [sharing, setSharing] = useState(false)
 
   if (status === 'loading' || status === 'processing') return null
   if (!dataset || !insights) return <Navigate to="/upload" replace />
@@ -62,9 +66,12 @@ export default function Recap() {
             </svg>
             Play your story
           </LinkButton>
-          <LinkButton variant="ghost" to={`/share?year=${insights.year}`}>
-            Share cards
-          </LinkButton>
+          <Button variant="ghost" onClick={() => setSharing(true)}>
+            <svg viewBox="0 0 24 24" className="size-4" aria-hidden>
+              <path d="M12 15V3m0 0L7.5 7.5M12 3l4.5 4.5M5 12v7.5h14V12" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" fill="none" />
+            </svg>
+            Share
+          </Button>
           {dataset.years.length > 1 && (
             <div className="flex flex-wrap gap-2" role="tablist" aria-label="Year">
               {dataset.years.map((y) => (
@@ -86,6 +93,7 @@ export default function Recap() {
       </Reveal>
 
       <RecapGrid i={insights} />
+      <ShareSheet open={sharing} options={shareOptions} initial="summary" onClose={() => setSharing(false)} />
 
       <Reveal className="mt-14">
         <div className="glass gradient-border flex flex-col items-start gap-5 rounded-card p-8 sm:flex-row sm:items-center sm:justify-between">
@@ -93,10 +101,13 @@ export default function Recap() {
             <p className="font-display text-2xl font-semibold">
               Ready to <span className="font-script font-normal text-gradient">post it?</span>
             </p>
-            <p className="mt-1 text-sm text-mute">Your year as cards sized for Instagram stories. Made on your device.</p>
+            <p className="mt-1 text-sm text-mute">Straight to your Instagram story, WhatsApp status, X and more. Made on your device.</p>
           </div>
           <div className="flex flex-wrap gap-3">
-            <LinkButton to={`/share?year=${insights.year}`}>Get share cards</LinkButton>
+            <Button onClick={() => setSharing(true)}>Share now</Button>
+            <LinkButton variant="ghost" to={`/share?year=${insights.year}`}>
+              All cards
+            </LinkButton>
             {dataset.demo ? (
               <LinkButton variant="ghost" to="/upload">
                 Use my own data

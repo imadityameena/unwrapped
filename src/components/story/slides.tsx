@@ -18,6 +18,9 @@ function hourMood(h: number): string {
 /* ---------- The story ---------- */
 
 /** Turns a year of insights into slides. Slides without data are left out. */
+const OUTRO_CTA =
+  'rounded-full bg-signature px-6 py-[3.6cqw] text-center font-display text-[4.4cqw] font-semibold text-ink shadow-[0_10px_40px_-10px] shadow-lilac/60 transition active:scale-[0.97]'
+
 export function buildSlides(i: Insights): Slide[] {
   const { music, video, time, split, personality, has } = i
   const slides: Slide[] = []
@@ -328,7 +331,7 @@ export function buildSlides(i: Insights): Slide[] {
     id: 'outro',
     bg: 'mesh-night',
     duration: Infinity,
-    render: ({ restart, close }) => {
+    render: ({ restart, close, share }) => {
       const stats = [
         music.ms > 0 && { label: 'minutes listened', value: num(music.ms / 60_000) },
         top && { label: 'top artist', value: top.name },
@@ -351,12 +354,15 @@ export function buildSlides(i: Insights): Slide[] {
             ))}
           </div>
           <motion.div variants={rise} className="mt-[7cqw] flex flex-col gap-[2.5cqw]">
-            <Link
-              to={`/share?year=${i.year}`}
-              className="rounded-full bg-signature px-6 py-[3.6cqw] text-center font-display text-[4.4cqw] font-semibold text-ink shadow-[0_10px_40px_-10px] shadow-lilac/60 transition active:scale-[0.97]"
-            >
-              Get your share cards
-            </Link>
+            {share ? (
+              <button type="button" onClick={share} className={OUTRO_CTA}>
+                Share your year
+              </button>
+            ) : (
+              <Link to={`/share?year=${i.year}`} className={OUTRO_CTA}>
+                Get your share cards
+              </Link>
+            )}
             <div className="grid grid-cols-2 gap-[2.5cqw]">
               <button
                 type="button"

@@ -210,7 +210,7 @@ export function buildQuickSlides(r: QuickRecap): Slide[] {
     id: 'outro',
     bg: 'mesh-night',
     duration: Infinity,
-    render: ({ restart }) => <QuickOutro r={r} restart={restart} />,
+    render: ({ restart, share }) => <QuickOutro r={r} restart={restart} share={share} />,
   })
 
   return slides

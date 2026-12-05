@@ -1,11 +1,13 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Navigate, useSearchParams } from 'react-router-dom'
+import { ShareSheet } from '../components/share/ShareSheet'
 import { Button, LinkButton } from '../components/ui/Button'
 import { Reveal } from '../components/ui/Reveal'
 import { computeInsights } from '../lib/insights/compute'
 import type { Insights } from '../lib/insights/types'
 import { CARD_TYPE, availableCards, cardFileName, cardToBlob, renderCard, type CardDef } from '../lib/share/cards'
 import { canShareFiles, download, share } from '../lib/share/actions'
+import { captionFor } from '../lib/share/captions'
 import { useDatasetStore } from '../store/datasetStore'
 
 interface Made {
@@ -33,7 +35,7 @@ export default function Share() {
         </h1>
         <p className="mt-5 max-w-2xl text-lg text-mute">
           1080×1920 images, sized for Instagram, WhatsApp and Snapchat stories. They're drawn on your device, so they never touch a server.
-          {canShareFiles && ' Tap Share and pick your app.'}
+          {' '}Tap Share to post to Instagram, WhatsApp, X and more.
         </p>
         {dataset.demo && (
           <p className="mt-4 text-sm text-mute">
@@ -71,6 +73,16 @@ function CardGrid({ insights, demo }: { insights: Insights; demo: boolean }) {
   const [made, setMade] = useState<Partial<Record<string, Made>>>({})
   const [error, setError] = useState<string | null>(null)
   const [zipping, setZipping] = useState(false)
+  const [sharing, setSharing] = useState<string | null>(null)
+  // The panel reuses the cards already drawn on this page.
+  const options = useMemo(
+    () =>
+      cards.flatMap((c) => {
+        const m = made[c.id]
+        return m ? [{ id: c.id, title: c.title, text: captionFor(c.id, insights), make: async () => m.file }] : []
+      }),
+    [cards, made, insights],
+  )
 
   useEffect(() => {
     let cancelled = false
@@ -134,15 +146,16 @@ function CardGrid({ insights, demo }: { insights: Insights; demo: boolean }) {
       <div className="mt-10 grid grid-cols-2 gap-x-4 gap-y-8 sm:gap-x-6 md:grid-cols-3 lg:grid-cols-4">
         {cards.map((card, n) => (
           <Reveal key={card.id} delay={(n % 4) * 0.06}>
-            <CardPreview card={card} made={made[card.id]} />
+            <CardPreview card={card} made={made[card.id]} onShare={() => setSharing(card.id)} />
           </Reveal>
         ))}
       </div>
+      <ShareSheet open={sharing !== null} options={options} initial={sharing ?? undefined} onClose={() => setSharing(null)} />
     </>
   )
 }
 
-function CardPreview({ card, made }: { card: CardDef; made?: Made }) {
+function CardPreview({ card, made, onShare }: { card: CardDef; made?: Made; onShare: () => void }) {
   return (
     <figure>
       <div className="aspect-[9/16] overflow-hidden rounded-[1.4rem] border border-white/10 bg-white/5 shadow-[0_24px_60px_-24px_rgb(0_0_0/0.7)] transition duration-300 hover:-translate-y-1">
@@ -155,11 +168,9 @@ function CardPreview({ card, made }: { card: CardDef; made?: Made }) {
       <figcaption className="mt-3 flex flex-col items-start gap-2 lg:flex-row lg:items-center lg:justify-between">
         <span className="font-display text-sm font-semibold sm:text-base">{card.title}</span>
         <span className="flex gap-1.5">
-          {canShareFiles && (
-            <SmallButton disabled={!made} onClick={() => made && share([made.file])}>
-              Share
-            </SmallButton>
-          )}
+          <SmallButton disabled={!made} onClick={onShare}>
+            Share
+          </SmallButton>
           <SmallButton disabled={!made} onClick={() => made && download(made.file, made.file.name)}>
             Save
           </SmallButton>
