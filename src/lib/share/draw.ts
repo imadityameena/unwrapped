@@ -272,24 +272,28 @@ export function drawSummary(ctx: Ctx, fg: string, s: SummarySpec) {
 
   const gap = 24
   let y = 560
-  const lists = s.lists.slice(0, 2)
-  if (lists.length) {
-    const colW = lists.length === 2 ? (CONTENT - gap) / 2 : CONTENT
-    lists.forEach((list, c) => {
+  // One row of two lists; with two apps, a compact row per app (artists | songs).
+  const lists = s.lists.slice(0, 4)
+  const compact = lists.length > 2
+  const panelH = compact ? 348 : 460
+  for (let row = 0; row < lists.length; row += 2) {
+    const pair = lists.slice(row, row + 2)
+    const colW = pair.length === 2 ? (CONTENT - gap) / 2 : CONTENT
+    pair.forEach((list, c) => {
       const x = PAD + c * (colW + gap)
-      panel(ctx, x, y, colW, 460)
-      eyebrow(ctx, list.label, x + 40, y + 70, fg, colW - 80, 26)
+      panel(ctx, x, y, colW, panelH)
+      eyebrow(ctx, list.label, x + 40, y + (compact ? 60 : 70), fg, colW - 80, compact ? 24 : 26)
       list.items.slice(0, 5).forEach((name, n) => {
-        const by = y + 150 + n * 70
-        setFont(ctx, 500, 30, FONT.mono)
+        const by = compact ? y + 120 + n * 49 : y + 150 + n * 70
+        setFont(ctx, 500, compact ? 26 : 30, FONT.mono)
         ctx.fillStyle = withAlpha(fg, 0.55)
         ctx.fillText(String(n + 1), x + 40, by)
-        setFont(ctx, 600, n === 0 ? 44 : 40, FONT.display, -0.3)
+        setFont(ctx, 600, compact ? (n === 0 ? 34 : 32) : n === 0 ? 44 : 40, FONT.display, -0.3)
         ctx.fillStyle = fg
-        ctx.fillText(ellipsize(ctx, name, colW - 130), x + 88, by)
+        ctx.fillText(ellipsize(ctx, name, colW - (compact ? 120 : 130)), x + (compact ? 80 : 88), by)
       })
     })
-    y += 460 + gap
+    y += panelH + gap
   }
 
   const stats = s.stats.slice(0, 2)
@@ -297,13 +301,14 @@ export function drawSummary(ctx: Ctx, fg: string, s: SummarySpec) {
     const colW = stats.length === 2 ? (CONTENT - gap) / 2 : CONTENT
     stats.forEach((st, c) => {
       const x = PAD + c * (colW + gap)
-      panel(ctx, x, y, colW, 220)
-      eyebrow(ctx, st.label, x + 40, y + 70, fg, colW - 80, 26)
+      const statH = compact ? 180 : 220
+      panel(ctx, x, y, colW, statH)
+      eyebrow(ctx, st.label, x + 40, y + (compact ? 60 : 70), fg, colW - 80, compact ? 24 : 26)
       ctx.fillStyle = fg
-      fitFont(ctx, st.value, colW - 80, 100, 48, 700, FONT.display)
-      ctx.fillText(ellipsize(ctx, st.value, colW - 80), x + 40, y + 175)
+      fitFont(ctx, st.value, colW - 80, compact ? 80 : 100, 44, 700, FONT.display)
+      ctx.fillText(ellipsize(ctx, st.value, colW - 80), x + 40, y + (compact ? 145 : 175))
     })
-    y += 220 + gap
+    y += (compact ? 180 : 220) + gap
   }
 
   if (s.highlight && y + 210 <= CONTENT_BOTTOM) {
