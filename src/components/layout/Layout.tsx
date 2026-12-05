@@ -1,7 +1,8 @@
 import { Suspense, useEffect } from 'react'
 import { Link, NavLink, Outlet } from 'react-router-dom'
 import { Logo } from '../ui/Logo'
-import { FEEDBACK_URL } from '../../lib/links'
+import { MusicToggle } from './MusicToggle'
+import { CONTACT_EMAIL, FEEDBACK_URL } from '../../lib/links'
 
 /** Slow-moving colour glow behind every page. */
 function Aurora() {
@@ -55,6 +56,7 @@ export function Layout() {
             <NavLink to="/privacy" className={navClass}>
               Privacy
             </NavLink>
+            <MusicToggle />
           </nav>
         </div>
       </header>
@@ -85,6 +87,9 @@ export function Layout() {
           </Link>
           <a href={FEEDBACK_URL} target="_blank" rel="noreferrer" className="hover:text-paper">
             Feedback & bugs ↗
+          </a>
+          <a href={`mailto:${CONTACT_EMAIL}`} className="hover:text-paper">
+            Contact: <span className="text-paper/80">{CONTACT_EMAIL}</span>
           </a>
         </nav>
         {/* Oversized wordmark, cropped by the page edge */}

@@ -5,6 +5,7 @@ import { Layout } from './components/layout/Layout'
 import Landing from './pages/Landing'
 import { LinkButton } from './components/ui/Button'
 import { useDatasetStore } from './store/datasetStore'
+import { setMood, startOnFirstGesture } from './lib/ambient'
 
 // Everything past the first screens loads on demand, so the landing page stays light.
 const Upload = lazy(() => import('./pages/Upload'))
@@ -76,6 +77,12 @@ export default function App() {
   }, [restore])
 
   useEffect(prefetchPages, [])
+  // Background music: starts on the first tap or key press, keeps playing across pages.
+  useEffect(startOnFirstGesture, [])
+  // The recap and its story get their own groove; everywhere else, the calm music.
+  useEffect(() => {
+    setMood(/^\/(recap|story|quick\/story)(\/|$)/.test(pathname) ? 'recap' : 'calm')
+  }, [pathname])
 
   useEffect(() => {
     document.title = TITLES[pathname.replace(/\/+$/, '') || '/'] ?? 'Nothing here · Unwrapped'
