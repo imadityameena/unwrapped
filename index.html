@@ -23,6 +23,8 @@
     <meta property="og:image:alt" content="Unwrapped: example recap cards with top artists, songs and minutes" />
     <meta name="twitter:card" content="summary_large_image" />
     <link rel="preconnect" href="https://api.fontshare.com" crossorigin />
+    <!-- The font files themselves come from the CDN host: connect early so text doesn't swap fonts late. -->
+    <link rel="preconnect" href="https://cdn.fontshare.com" crossorigin />
     <!-- One family per request: asking for both in one URL makes Fontshare return other fonts instead of Satoshi. -->
     <link rel="stylesheet" href="https://api.fontshare.com/v2/css?f[]=clash-display@500,600,700&display=swap" />
     <link rel="stylesheet" href="https://api.fontshare.com/v2/css?f[]=satoshi@400,500,700&display=swap" />

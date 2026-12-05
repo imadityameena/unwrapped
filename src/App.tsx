@@ -18,6 +18,28 @@ const Guide = lazy(() => import('./pages/Guide'))
 const Faq = lazy(() => import('./pages/Faq'))
 const Privacy = lazy(() => import('./pages/Privacy'))
 
+/** Pages people usually open next. Fetched while the browser is idle so navigating feels instant. */
+const PREFETCH = [
+  () => import('./pages/Upload'),
+  () => import('./pages/Guide'),
+  () => import('./pages/Processing'),
+  () => import('./pages/Recap'),
+  () => import('./pages/Story'),
+  () => import('./pages/Share'),
+]
+
+function prefetchPages() {
+  const conn = (navigator as Navigator & { connection?: { saveData?: boolean; effectiveType?: string } }).connection
+  if (conn?.saveData || /(^|-)2g$/.test(conn?.effectiveType ?? '')) return () => {}
+  const run = () => PREFETCH.forEach((load) => load().catch(() => {}))
+  if ('requestIdleCallback' in window) {
+    const handle = requestIdleCallback(run, { timeout: 5000 })
+    return () => cancelIdleCallback(handle)
+  }
+  const handle = setTimeout(run, 3000)
+  return () => clearTimeout(handle)
+}
+
 const TITLES: Record<string, string> = {
   '/': 'Unwrapped — Your whole year, one story',
   '/upload': 'Upload your exports · Unwrapped',
@@ -50,6 +72,8 @@ export default function App() {
   useEffect(() => {
     restore()
   }, [restore])
+
+  useEffect(prefetchPages, [])
 
   useEffect(() => {
     document.title = TITLES[pathname.replace(/\/+$/, '') || '/'] ?? 'Nothing here · Unwrapped'

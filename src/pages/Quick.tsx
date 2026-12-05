@@ -55,8 +55,22 @@ export default function Quick() {
   const [error, setError] = useState<string | null>(null)
   const [notice, setNotice] = useState<string | null>(null)
   const [making, setMaking] = useState(false)
+  /** The OCR engine. Starts loading as soon as a screenshot is added, so reading can begin at once. */
+  const loading = useRef<Promise<Reader> | null>(null)
   const reader = useRef<Reader | null>(null)
   const cancelled = useRef(false)
+
+  const warmUp = () => {
+    if (!loading.current) {
+      const p = createReader()
+      loading.current = p
+      p.then(
+        (r) => (reader.current = r),
+        () => (loading.current = null), // retried on "Read my screenshots"
+      )
+    }
+    return loading.current
+  }
 
   // Free the thumbnails and the OCR worker when leaving the page.
   const urls = useRef<string[]>([])
@@ -66,7 +80,8 @@ export default function Quick() {
     return () => {
       cancelled.current = true
       list.forEach((u) => URL.revokeObjectURL(u))
-      reader.current?.close()
+      loading.current?.then((r) => r.close()).catch(() => {})
+      loading.current = null
       reader.current = null
     }
   }, [])
@@ -83,14 +98,16 @@ export default function Quick() {
     })
     if (images.length > room) setError(`Up to ${MAX_SHOTS} screenshots at a time.`)
     setShots((s) => [...s, ...added])
+    if (added.length) warmUp().catch(() => {})
   }
 
   const read = async () => {
     setError(null)
     setNotice(null)
     setStep({ name: 'reading', index: 0, progress: 0, preparing: !reader.current })
+    let engine: Reader
     try {
-      reader.current ??= await createReader()
+      engine = await warmUp()
     } catch {
       setStep({ name: 'pick' })
       setError("Couldn't load the text reader. Check your connection and try again, or fill it in yourself.")
@@ -102,7 +119,7 @@ export default function Quick() {
       if (cancelled.current) return
       setStep({ name: 'reading', index, progress: 0, preparing: false })
       try {
-        const reading = await reader.current.read(shot.file, (progress) => setStep({ name: 'reading', index, progress, preparing: false }))
+        const reading = await engine.read(shot.file, (progress) => setStep({ name: 'reading', index, progress, preparing: false }))
         done.push({ ...shot, reading, failed: false })
       } catch (e) {
         if (!(e instanceof UnreadableImageError)) console.error(e)
