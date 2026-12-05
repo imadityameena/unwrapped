@@ -49,6 +49,10 @@ export const MESHES = {
   ocean: { base: '#3b4fd1', layers: [[0, 0, 1.1, 0.8, '#7cc8ff', 0.55], [1, 0.6, 0.9, 0.8, '#8b5cf6', 0.6], [0.2, 1, 1.2, 0.9, '#1b2a6b', 0.65]] },
   video: { base: '#ff6b6b', layers: [[1, 0, 1.1, 0.8, '#ffe0a8', 0.55], [0, 0.4, 0.9, 0.8, '#ff7ac6', 0.6], [0.6, 1, 1.2, 0.9, '#b3261c', 0.65]] },
   orchid: { base: '#9b4dd8', layers: [[0, 0, 1.1, 0.8, '#ffb0e0', 0.55], [1, 0.4, 0.9, 0.8, '#b9a7ff', 0.6], [0.3, 1, 1.2, 0.9, '#4b1d8f', 0.65]] },
+  // Quick Mode, by app: Spotify green, YouTube red, or both meeting in the middle.
+  spotify: { base: '#0b1510', layers: [[0, 0, 1.1, 0.75, '#1ed76073', 0.65], [1, 1, 1, 0.8, '#0e8a4f59', 0.6], [1, 0.1, 0.7, 0.5, '#b9a7ff33', 0.6]] },
+  youtube: { base: '#16090b', layers: [[1, 0, 1.1, 0.75, '#ff003373', 0.65], [0, 1, 1, 0.8, '#b3001e59', 0.6], [0, 0.15, 0.7, 0.5, '#ff7ac633', 0.6]] },
+  duo: { base: '#0f0c14', layers: [[0, 0, 1.05, 0.62, '#1ed7606b', 0.65], [1, 1, 1.05, 0.7, '#ff00336b', 0.65], [1, 0.25, 0.65, 0.45, '#b9a7ff40', 0.6]] },
   ember: { base: '#1c0f16', layers: [[1, 0, 1, 0.7, '#ff6b6b80', 0.6], [0, 1, 0.9, 0.7, '#ffb38a4d', 0.6]] },
 } satisfies Record<string, Mesh>
 
@@ -250,14 +254,74 @@ export function panel(ctx: Ctx, x: number, y: number, w: number, h: number) {
   ctx.stroke()
 }
 
+/** An app's colors for its panels: the main accent and a deeper second one for gradients. */
+export interface Theme {
+  from: string
+  to: string
+  /** A lighter tint for text on the panel, readable on its own color. */
+  text: string
+}
+
+export const THEMES = {
+  spotify: { from: '#1ed760', to: '#0b8a46', text: '#7dffb0' },
+  youtube: { from: '#ff0033', to: '#ff5a5f', text: '#ff9aa6' },
+} satisfies Record<string, Theme>
+
+/** A glassy panel washed with an app's colors: gradient fill, glowing gradient rim, a lit top edge. */
+export function themedPanel(ctx: Ctx, x: number, y: number, w: number, h: number, t: Theme) {
+  ctx.save()
+  roundRect(ctx, x, y, w, h, 36)
+  const fill = ctx.createLinearGradient(x, y, x + w, y + h)
+  fill.addColorStop(0, withAlpha(t.from, 0.3))
+  fill.addColorStop(0.55, withAlpha(t.to, 0.16))
+  fill.addColorStop(1, 'rgba(255,255,255,0.04)')
+  ctx.fillStyle = fill
+  ctx.shadowColor = withAlpha(t.from, 0.35)
+  ctx.shadowBlur = 40
+  ctx.fill()
+  ctx.shadowBlur = 0
+  // Light from the top-left corner.
+  ctx.clip()
+  const glow = ctx.createRadialGradient(x + w * 0.15, y, 0, x + w * 0.15, y, w * 0.9)
+  glow.addColorStop(0, withAlpha(t.from, 0.28))
+  glow.addColorStop(1, withAlpha(t.from, 0))
+  ctx.fillStyle = glow
+  ctx.fillRect(x, y, w, h)
+  ctx.restore()
+
+  roundRect(ctx, x, y, w, h, 36)
+  const rim = ctx.createLinearGradient(x, y, x + w, y + h)
+  rim.addColorStop(0, withAlpha(t.from, 0.85))
+  rim.addColorStop(0.5, withAlpha(t.to, 0.35))
+  rim.addColorStop(1, 'rgba(255,255,255,0.1)')
+  ctx.strokeStyle = rim
+  ctx.lineWidth = 2.5
+  ctx.stroke()
+}
+
+/** A panel label in an app's color, after a small glowing dot. */
+function themedEyebrow(ctx: Ctx, text: string, x: number, y: number, t: Theme, width: number, size: number) {
+  ctx.save()
+  ctx.fillStyle = t.from
+  ctx.shadowColor = t.from
+  ctx.shadowBlur = 16
+  ctx.beginPath()
+  ctx.arc(x + 7, y - size * 0.36, 7, 0, Math.PI * 2)
+  ctx.fill()
+  ctx.restore()
+  setFont(ctx, 600, size, FONT.mono, size * 0.23)
+  ctx.fillStyle = t.text
+  ctx.fillText(ellipsize(ctx, text.toUpperCase(), width - 26), x + 26, y)
+}
+
 export interface SummarySpec {
   year: number
-  /** Up to two lists, side by side. */
-  lists: { label: string; items: string[] }[]
+  /** Up to four lists, two per row; a theme colors its panel by app. */
+  lists: { label: string; items: string[]; theme?: Theme }[]
   /** Up to two big numbers or words. */
-  stats: { label: string; value: string }[]
+  stats: { label: string; value: string; theme?: Theme }[]
   /** One last line in script, e.g. the personality. */
-  highlight?: { label: string; text: string }
+  highlight?: { label: string; text: string; theme?: Theme }
 }
 
 /** The "My 2026, unwrapped." summary layout shared by the full and Quick Mode cards. */
@@ -281,16 +345,24 @@ export function drawSummary(ctx: Ctx, fg: string, s: SummarySpec) {
     const colW = pair.length === 2 ? (CONTENT - gap) / 2 : CONTENT
     pair.forEach((list, c) => {
       const x = PAD + c * (colW + gap)
-      panel(ctx, x, y, colW, panelH)
-      eyebrow(ctx, list.label, x + 40, y + (compact ? 60 : 70), fg, colW - 80, compact ? 24 : 26)
+      const t = list.theme
+      if (t) themedPanel(ctx, x, y, colW, panelH, t)
+      else panel(ctx, x, y, colW, panelH)
+      if (t) themedEyebrow(ctx, list.label, x + 40, y + (compact ? 60 : 70), t, colW - 80, compact ? 24 : 26)
+      else eyebrow(ctx, list.label, x + 40, y + (compact ? 60 : 70), fg, colW - 80, compact ? 24 : 26)
       list.items.slice(0, 5).forEach((name, n) => {
         const by = compact ? y + 120 + n * 49 : y + 150 + n * 70
         setFont(ctx, 500, compact ? 26 : 30, FONT.mono)
-        ctx.fillStyle = withAlpha(fg, 0.55)
+        ctx.fillStyle = t ? withAlpha(t.text, n === 0 ? 1 : 0.8) : withAlpha(fg, 0.55)
         ctx.fillText(String(n + 1), x + 40, by)
-        setFont(ctx, 600, compact ? (n === 0 ? 34 : 32) : n === 0 ? 44 : 40, FONT.display, -0.3)
+        const room = colW - (compact ? 120 : 130)
+        const size = compact ? (n === 0 ? 34 : 32) : n === 0 ? 44 : 40
+        setFont(ctx, 600, size, FONT.display, -0.3)
+        // A long name shrinks a little before it's cut short.
+        const wide = ctx.measureText(name).width
+        if (wide > room) setFont(ctx, 600, Math.max(size * 0.78, (size * room) / wide), FONT.display, -0.3)
         ctx.fillStyle = fg
-        ctx.fillText(ellipsize(ctx, name, colW - (compact ? 120 : 130)), x + (compact ? 80 : 88), by)
+        ctx.fillText(ellipsize(ctx, name, room), x + (compact ? 80 : 88), by)
       })
     })
     y += panelH + gap
@@ -302,8 +374,10 @@ export function drawSummary(ctx: Ctx, fg: string, s: SummarySpec) {
     stats.forEach((st, c) => {
       const x = PAD + c * (colW + gap)
       const statH = compact ? 180 : 220
-      panel(ctx, x, y, colW, statH)
-      eyebrow(ctx, st.label, x + 40, y + (compact ? 60 : 70), fg, colW - 80, compact ? 24 : 26)
+      if (st.theme) themedPanel(ctx, x, y, colW, statH, st.theme)
+      else panel(ctx, x, y, colW, statH)
+      if (st.theme) themedEyebrow(ctx, st.label, x + 40, y + (compact ? 60 : 70), st.theme, colW - 80, compact ? 24 : 26)
+      else eyebrow(ctx, st.label, x + 40, y + (compact ? 60 : 70), fg, colW - 80, compact ? 24 : 26)
       ctx.fillStyle = fg
       fitFont(ctx, st.value, colW - 80, compact ? 80 : 100, 44, 700, FONT.display)
       ctx.fillText(ellipsize(ctx, st.value, colW - 80), x + 40, y + (compact ? 145 : 175))
@@ -312,10 +386,20 @@ export function drawSummary(ctx: Ctx, fg: string, s: SummarySpec) {
   }
 
   if (s.highlight && y + 210 <= CONTENT_BOTTOM) {
-    panel(ctx, PAD, y, CONTENT, 210)
-    eyebrow(ctx, s.highlight.label, PAD + 40, y + 70, fg, CONTENT - 80, 26)
+    const t = s.highlight.theme
+    if (t) themedPanel(ctx, PAD, y, CONTENT, 210, t)
+    else panel(ctx, PAD, y, CONTENT, 210)
+    if (t) themedEyebrow(ctx, s.highlight.label, PAD + 40, y + 70, t, CONTENT - 80, 26)
+    else eyebrow(ctx, s.highlight.label, PAD + 40, y + 70, fg, CONTENT - 80, 26)
     fitFont(ctx, s.highlight.text, CONTENT - 80, 110, 60, 400, FONT.script)
-    ctx.fillStyle = signature(ctx, PAD + 40, CONTENT - 80)
+    if (t) {
+      // The name in the app's own colors.
+      const g = ctx.createLinearGradient(PAD + 40, 0, PAD + 40 + ctx.measureText(s.highlight.text).width, 0)
+      g.addColorStop(0, '#fff4e6')
+      g.addColorStop(0.5, t.text)
+      g.addColorStop(1, t.from)
+      ctx.fillStyle = g
+    } else ctx.fillStyle = signature(ctx, PAD + 40, CONTENT - 80)
     ctx.fillText(ellipsize(ctx, s.highlight.text, CONTENT - 80), PAD + 40, y + 168)
   }
 }
