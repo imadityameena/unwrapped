@@ -6,6 +6,7 @@ import Landing from './pages/Landing'
 import Upload from './pages/Upload'
 import Processing from './pages/Processing'
 import Recap from './pages/Recap'
+import Story from './pages/Story'
 import Guide from './pages/Guide'
 import Privacy from './pages/Privacy'
 import { LinkButton } from './components/ui/Button'
@@ -31,6 +32,7 @@ export default function App() {
   return (
     <MotionConfig reducedMotion="user">
       <Routes>
+        <Route path="story" element={<Story />} />
         <Route element={<Layout />}>
           <Route index element={<Landing />} />
           <Route path="upload" element={<Upload />} />

@@ -35,7 +35,8 @@ React + Vite + TypeScript · Tailwind CSS v4 · Motion · Zustand · JSZip · Re
 src/
   components/
     layout/      App shell (header, footer)
-    ui/          Buttons, dropzone, logo
+    ui/          Buttons, dropzone, logo, tiles, charts
+    story/       Story player + the slides built from a year's insights
   lib/
     detect/      Finds history files inside uploaded zips (by filename pattern)
     parse/       Spotify + YouTube parsers → normalized records
@@ -46,7 +47,7 @@ src/
     storage/     IndexedDB: saved dataset + video lookup cache
     pipeline/    Messages between the page and the worker
   workers/       pipeline.worker.ts: read → parse → clean → enrich → save
-  pages/         Landing, Upload, Processing, Recap, Guide, Privacy
+  pages/         Landing, Upload, Processing, Recap, Story, Guide, Privacy
   store/         Global state (Zustand)
   index.css      Theme tokens: colors, fonts, utilities
 ```
@@ -67,7 +68,7 @@ If Takeout was exported as HTML, the upload page explains how to re-export as JS
 - [x] **Phase 1, Foundation:** theme, landing, upload, zip reading, file detection
 - [x] **Phase 2, Data:** parsers, normalization, cleaning, Web Worker, YouTube enrichment, IndexedDB
 - [x] **Phase 3, Insights:** single-platform and cross-platform insights, archetypes, demo dataset
-- [ ] **Phase 4, Experience:** story player, slides, animations
+- [x] **Phase 4, Experience:** story player, slides, animations
 - [ ] **Phase 5, Sharing:** share cards, PNG export, Web Share API
 - [ ] **Phase 6, Quick Mode:** screenshot upload + OCR
 - [ ] **Phase 7, Launch**
