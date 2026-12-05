@@ -36,7 +36,7 @@ export default function Processing() {
 
       {status === 'error' && (
         <>
-          <h1 className="font-display text-5xl font-semibold tracking-tight">That didn't work.</h1>
+          <h1 className="font-display text-5xl font-semibold tracking-tight">That didn't <span className="font-script font-normal tracking-normal text-gradient">work.</span></h1>
           <p className="mt-4 text-mute">{error}</p>
           <Button className="mt-8" onClick={() => navigate('/upload')}>
             Back to upload
@@ -62,7 +62,7 @@ function Working({ progress }: { progress: Progress | null }) {
   const current = STEPS.findIndex((s) => s.step === progress?.step)
   return (
     <>
-      <h1 className="font-display text-5xl font-semibold tracking-tight">Getting ready…</h1>
+      <h1 className="font-display text-5xl font-semibold tracking-tight">Getting <span className="font-script font-normal tracking-normal text-gradient">ready…</span></h1>
       <ol className="mt-8 space-y-3 text-lg">
         {STEPS.map((s, i) => {
           const state = i < current ? 'done' : i === current ? 'active' : 'todo'
@@ -95,7 +95,7 @@ function Summary({ dataset, onStartOver }: { dataset: Dataset; onStartOver: () =
 
   return (
     <>
-      <h1 className="font-display text-5xl font-semibold tracking-tight">Your history is ready.</h1>
+      <h1 className="font-display text-5xl font-semibold tracking-tight">Your history is <span className="font-script font-normal tracking-normal text-gradient">ready.</span></h1>
       {latest && (
         <p className="mt-3 text-mute">
           {years.length > 1 ? `${years.length} years of history, from ${years.at(-1)!.year} to ${latest.year}.` : `History from ${latest.year}.`}
@@ -123,7 +123,7 @@ function Summary({ dataset, onStartOver }: { dataset: Dataset; onStartOver: () =
           </thead>
           <tbody className="tabular-nums">
             {years.map((y) => (
-              <tr key={y.year} className="border-t border-line">
+              <tr key={y.year} className="border-t border-white/10">
                 <td className="py-1.5">{y.year}</td>
                 {report.spotify.kept > 0 && <td className="py-1.5 text-right">{fmt.format(y.streams)}</td>}
                 {report.spotify.kept > 0 && <td className="py-1.5 text-right">{hours(y.listenMs)}</td>}
@@ -135,7 +135,7 @@ function Summary({ dataset, onStartOver }: { dataset: Dataset; onStartOver: () =
       )}
 
       {enrichment.state !== 'done' && (
-        <p className="mt-6 rounded-2xl border border-line bg-ink-2 p-4 text-sm text-mute">{enrichment.reason}</p>
+        <p className="mt-6 glass rounded-2xl p-4 text-sm text-mute">{enrichment.reason}</p>
       )}
 
       <button className="mt-6 text-sm text-mute underline underline-offset-4" onClick={() => setShowDetails((v) => !v)}>
@@ -143,7 +143,7 @@ function Summary({ dataset, onStartOver }: { dataset: Dataset; onStartOver: () =
       </button>
       {showDetails && <CleaningDetails dataset={dataset} />}
 
-      <p className="mt-10 rounded-2xl border border-line bg-ink-2 p-4 text-sm text-mute">
+      <p className="mt-10 glass rounded-2xl p-4 text-sm text-mute">
         Your story is the next step to be built.
       </p>
 
@@ -156,9 +156,9 @@ function Summary({ dataset, onStartOver }: { dataset: Dataset; onStartOver: () =
 
 function Stat({ tone, label, value, sub }: { tone: 'music' | 'video'; label: string; value: string; sub?: string }) {
   return (
-    <div className="rounded-card border border-line bg-ink-2 p-6">
+    <div className="glass gradient-border rounded-card p-6">
       <p className="text-sm text-mute">{label}</p>
-      <p className={`mt-1 font-display text-4xl font-semibold tabular-nums ${tone === 'music' ? 'text-music' : 'text-video'}`}>{value}</p>
+      <p className={`mt-1 font-display text-4xl font-semibold tabular-nums ${tone === 'music' ? 'text-gradient-music' : 'text-gradient-video'}`}>{value}</p>
       {sub && <p className="mt-1 text-sm text-mute">{sub}</p>}
     </div>
   )

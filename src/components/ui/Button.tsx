@@ -4,11 +4,12 @@ import { Link } from 'react-router-dom'
 type Variant = 'primary' | 'ghost'
 
 const base =
-  'inline-flex items-center justify-center gap-2 rounded-full px-6 py-3.5 font-display text-base font-semibold tracking-tight transition active:scale-[0.97] disabled:pointer-events-none disabled:opacity-40'
+  'inline-flex items-center justify-center gap-2 rounded-full px-6 py-3.5 font-display text-base font-semibold tracking-tight transition-all duration-500 group active:scale-[0.97] disabled:pointer-events-none disabled:opacity-40'
 
 const variants: Record<Variant, string> = {
-  primary: 'bg-paper text-ink hover:bg-music',
-  ghost: 'border border-line bg-ink-2/60 text-paper backdrop-blur hover:border-paper/50',
+  primary:
+    'bg-signature bg-[length:200%_auto] bg-left text-ink shadow-[0_10px_40px_-10px] shadow-lilac/60 hover:bg-right hover:shadow-rose/70',
+  ghost: 'border border-white/15 bg-white/5 text-paper backdrop-blur hover:border-white/40 hover:bg-white/10',
 }
 
 interface Common {

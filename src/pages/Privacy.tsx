@@ -24,10 +24,10 @@ const POINTS = [
 export default function Privacy() {
   return (
     <div className="mx-auto max-w-3xl px-5 pb-16 pt-6 sm:px-8">
-      <h1 className="font-display text-5xl font-semibold tracking-tight sm:text-6xl">Privacy, plainly</h1>
+      <h1 className="font-display text-5xl font-semibold tracking-tight sm:text-6xl">Privacy, <span className="font-script font-normal tracking-normal text-gradient">plainly</span></h1>
       <div className="mt-10 space-y-4">
         {POINTS.map((p) => (
-          <section key={p.title} className="rounded-card border border-line bg-ink-2 p-6">
+          <section key={p.title} className="glass rounded-card p-6">
             <h2 className="font-display text-xl font-semibold">{p.title}</h2>
             <p className="mt-2 text-mute">{p.body}</p>
           </section>

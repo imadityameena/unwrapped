@@ -1,31 +1,74 @@
 @import 'tailwindcss';
+@import '@fontsource/yellowtail/latin-400.css';
 
 /* ---------- Theme tokens ---------- */
 @theme {
   --font-display: 'Clash Display', 'Syne', ui-sans-serif, system-ui, sans-serif;
   --font-sans: 'Satoshi', 'Inter', ui-sans-serif, system-ui, sans-serif;
+  /* Script accent — use for one or two words at a time, never for body text */
+  --font-script: 'Yellowtail', 'Brush Script MT', cursive;
 
   /* Base */
-  --color-ink: #0b0a10;
-  --color-ink-2: #14121c;
-  --color-ink-3: #1e1b29;
-  --color-line: #2c2838;
-  --color-paper: #f5f2ea;
-  --color-mute: #a39fb2;
+  --color-ink: #09080f;
+  --color-ink-2: #13111d;
+  --color-ink-3: #1d1a2b;
+  --color-line: #2a2640;
+  --color-paper: #f7f4ee;
+  --color-mute: #a7a2bd;
 
-  /* Music accent (green family — deliberately not the Spotify green) */
-  --color-music: #3df5a0;
-  --color-music-deep: #0f8f5a;
+  /* Music accent (mint family — deliberately not the Spotify green) */
+  --color-music: #5ef2b8;
+  --color-music-deep: #0e8a63;
 
   /* Video accent (coral family — deliberately not the YouTube red) */
-  --color-video: #ff5a4e;
+  --color-video: #ff6b6b;
   --color-video-deep: #b3261c;
 
   /* Supporting */
   --color-violet: #8b5cf6;
+  --color-lilac: #b9a7ff;
+  --color-rose: #ff7ac6;
+  --color-peach: #ffb38a;
+  --color-sky: #7cc8ff;
   --color-sun: #ffd84d;
 
   --radius-card: 1.75rem;
+
+  --animate-aurora: aurora 22s ease-in-out infinite alternate;
+  --animate-shimmer: shimmer 8s linear infinite;
+  --animate-float: float 7s ease-in-out infinite;
+  --animate-marquee: marquee 40s linear infinite;
+  --animate-spin-slow: spin 14s linear infinite;
+  --animate-draw: draw 1.4s 0.6s cubic-bezier(0.65, 0, 0.35, 1) forwards;
+  --animate-twinkle: twinkle 2.6s ease-in-out infinite;
+}
+
+@keyframes marquee {
+  to { transform: translateX(-50%); }
+}
+
+@keyframes draw {
+  to { stroke-dashoffset: 0; }
+}
+
+@keyframes twinkle {
+  0%, 100% { opacity: 1; transform: scale(1) rotate(0deg); }
+  50% { opacity: 0.4; transform: scale(0.6) rotate(45deg); }
+}
+
+@keyframes aurora {
+  0% { transform: translate3d(0, 0, 0) scale(1) rotate(0deg); }
+  50% { transform: translate3d(4%, -3%, 0) scale(1.12) rotate(8deg); }
+  100% { transform: translate3d(-3%, 4%, 0) scale(0.95) rotate(-6deg); }
+}
+
+@keyframes shimmer {
+  to { background-position: 200% center; }
+}
+
+@keyframes float {
+  0%, 100% { translate: 0 0; }
+  50% { translate: 0 -10px; }
 }
 
 /* ---------- Base ---------- */
@@ -38,6 +81,9 @@
     @apply bg-ink font-sans text-paper antialiased;
     min-height: 100dvh;
   }
+  ::selection {
+    background: color-mix(in oklab, var(--color-rose) 45%, transparent);
+  }
   /* Film grain over everything for a printed-poster feel */
   body::after {
     content: '';
@@ -45,25 +91,157 @@
     inset: 0;
     pointer-events: none;
     z-index: 100;
-    opacity: 0.07;
+    opacity: 0.06;
     mix-blend-mode: overlay;
     background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
   }
   :focus-visible {
-    outline: 2px solid var(--color-music);
+    outline: 2px solid var(--color-lilac);
     outline-offset: 3px;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+    }
   }
 }
 
-/* ---------- Utilities ---------- */
+/* ---------- Gradients ---------- */
+
+/* Signature gradient: mint → sky → lilac → rose → peach. Shared by text, borders and buttons. */
+@utility bg-signature {
+  background-image: linear-gradient(
+    100deg,
+    var(--color-music) 0%,
+    var(--color-sky) 25%,
+    var(--color-lilac) 50%,
+    var(--color-rose) 75%,
+    var(--color-peach) 100%
+  );
+}
+
 @utility text-gradient {
-  background: linear-gradient(100deg, var(--color-music) 0%, var(--color-sun) 50%, var(--color-video) 100%);
+  background-image: linear-gradient(
+    100deg,
+    var(--color-music) 0%,
+    var(--color-sky) 22%,
+    var(--color-lilac) 45%,
+    var(--color-rose) 70%,
+    var(--color-peach) 90%,
+    var(--color-music) 100%
+  );
+  background-size: 200% auto;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  animation: var(--animate-shimmer);
+  /* Script letters overhang their box; give the clip room so swashes aren't cut off. */
+  padding-inline: 0.08em;
+  margin-inline: -0.08em;
+}
+
+@utility text-gradient-music {
+  background-image: linear-gradient(100deg, var(--color-music), var(--color-sky));
   -webkit-background-clip: text;
   background-clip: text;
   color: transparent;
 }
 
+@utility text-gradient-video {
+  background-image: linear-gradient(100deg, var(--color-peach), var(--color-video) 50%, var(--color-rose));
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+/* Frosted card */
+@utility glass {
+  background: linear-gradient(160deg, rgb(255 255 255 / 0.07), rgb(255 255 255 / 0.02));
+  border: 1px solid rgb(255 255 255 / 0.09);
+  backdrop-filter: blur(18px) saturate(140%);
+  -webkit-backdrop-filter: blur(18px) saturate(140%);
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.08),
+    0 20px 50px -20px rgb(0 0 0 / 0.6);
+}
+
+/* 1px signature-gradient border on any rounded box (works with transparent backgrounds) */
+@utility gradient-border {
+  position: relative;
+  &::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    padding: 1px;
+    background: linear-gradient(
+      135deg,
+      color-mix(in oklab, var(--color-music) 80%, transparent),
+      color-mix(in oklab, var(--color-lilac) 50%, transparent) 40%,
+      transparent 60%,
+      color-mix(in oklab, var(--color-rose) 70%, transparent)
+    );
+    -webkit-mask:
+      linear-gradient(#000 0 0) content-box,
+      linear-gradient(#000 0 0);
+    -webkit-mask-composite: xor;
+    mask-composite: exclude;
+    pointer-events: none;
+  }
+}
+
+/* Mesh gradients for the preview / share cards */
+@utility mesh-music {
+  background:
+    radial-gradient(120% 80% at 0% 0%, #b6ffe0 0%, transparent 55%),
+    radial-gradient(90% 70% at 100% 30%, #7cc8ff 0%, transparent 60%),
+    radial-gradient(120% 90% at 30% 100%, #0e8a63 0%, transparent 65%),
+    #2fd99a;
+}
+
+@utility mesh-sunset {
+  background:
+    radial-gradient(110% 80% at 0% 0%, #ffd1a8 0%, transparent 55%),
+    radial-gradient(90% 80% at 100% 20%, #ff7ac6 0%, transparent 60%),
+    radial-gradient(120% 90% at 40% 100%, #6d3bf0 0%, transparent 65%),
+    #ff6b8a;
+}
+
+@utility mesh-night {
+  background:
+    radial-gradient(100% 70% at 100% 0%, rgb(185 167 255 / 0.45) 0%, transparent 60%),
+    radial-gradient(90% 70% at 0% 100%, rgb(94 242 184 / 0.25) 0%, transparent 60%),
+    #161325;
+}
+
 @utility blob {
   border-radius: 42% 58% 63% 37% / 41% 44% 56% 59%;
-  filter: blur(60px);
+  filter: blur(70px);
+}
+
+/* Soft glow that follows the cursor (position set by the pointer listener in Layout) */
+@utility spotlight {
+  &::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    pointer-events: none;
+    background: radial-gradient(420px circle at var(--x, 50%) var(--y, 50%), rgb(255 255 255 / 0.09), transparent 45%);
+    opacity: 0;
+    transition: opacity 0.3s;
+  }
+  &:hover::after {
+    opacity: 1;
+  }
+}
+
+/* Small editorial label above section headings */
+@utility eyebrow {
+  font-family: ui-monospace, 'SF Mono', 'JetBrains Mono', Menlo, monospace;
+  font-size: 0.72rem;
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+  color: var(--color-mute);
 }

@@ -15,8 +15,8 @@ interface Props {
 }
 
 const ACCENT: Record<Platform, { ring: string; text: string; glow: string }> = {
-  spotify: { ring: 'border-music', text: 'text-music', glow: 'from-music/25' },
-  youtube: { ring: 'border-video', text: 'text-video', glow: 'from-video/25' },
+  spotify: { ring: 'border-music', text: 'text-music', glow: 'from-music/30 via-sky/10' },
+  youtube: { ring: 'border-video', text: 'text-video', glow: 'from-rose/30 via-peach/10' },
 }
 
 const STATUS_LABEL: Record<PlatformStatus, string> = {
@@ -59,13 +59,13 @@ export function Dropzone({ platform, title, hint, status, files, notices, onFile
         onDragLeave={() => setOver(false)}
         onDrop={handleDrop}
         className={`relative cursor-pointer overflow-hidden rounded-card border-2 border-dashed p-6 transition sm:p-8 ${
-          over || status === 'ready' ? accent.ring : 'border-line hover:border-paper/40'
-        } bg-ink-2`}
+          over || status === 'ready' ? accent.ring : 'border-white/15 hover:border-white/40'
+        } bg-white/[0.03] backdrop-blur-xl ${over ? 'scale-[1.01]' : ''}`}
       >
         <div className={`pointer-events-none absolute inset-0 bg-gradient-to-br ${accent.glow} to-transparent opacity-60`} />
         <div className="relative flex items-start justify-between gap-4">
           <div>
-            <h2 className={`font-display text-3xl font-semibold tracking-tight ${accent.text}`}>{title}</h2>
+            <h2 className={`font-script text-5xl font-normal ${platform === 'spotify' ? 'text-gradient-music' : 'text-gradient-video'}`}>{title}</h2>
             <p className="mt-2 max-w-sm text-sm text-mute">{hint}</p>
           </div>
           <span
@@ -118,7 +118,7 @@ export function Dropzone({ platform, title, hint, status, files, notices, onFile
       ))}
 
       {containers.map((c) => (
-        <div key={`${c.name}-${c.lastModified}`} className="rounded-2xl border border-line bg-ink-2 px-4 py-3">
+        <div key={`${c.name}-${c.lastModified}`} className="glass rounded-2xl px-4 py-3">
           <div className="flex items-center justify-between gap-3">
             <p className="truncate text-sm font-medium">{c.name}</p>
             <button onClick={() => onRemove(c)} className="text-xs text-mute underline-offset-2 hover:text-paper hover:underline">

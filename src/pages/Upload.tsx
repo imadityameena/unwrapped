@@ -14,10 +14,10 @@ export default function Upload() {
 
   return (
     <div className="mx-auto max-w-5xl px-5 pb-16 pt-6 sm:px-8">
-      <h1 className="font-display text-5xl font-semibold tracking-tight sm:text-6xl">Drop your exports</h1>
+      <h1 className="font-display text-5xl font-semibold tracking-tight sm:text-6xl">Drop your <span className="font-script font-normal tracking-normal text-gradient">exports</span></h1>
       <p className="mt-3 max-w-xl text-mute">
         Add one or both. Your files are read right here in your browser and never uploaded.{' '}
-        <Link to="/guide" className="text-paper underline underline-offset-4">
+        <Link to="/guide" className="text-paper underline decoration-lilac underline-offset-4">
           Don't have them yet?
         </Link>
       </p>
