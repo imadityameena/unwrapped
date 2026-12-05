@@ -17,6 +17,8 @@ export interface QuickPlatform {
   songs: QuickSong[]
   minutes: number | null
   genre: string | null
+  /** How trustworthy each list is (see scoreOf in parse.ts), so a numbered top 5 beats a guessed list from another screenshot. */
+  score?: { artists: number; songs: number; genre?: number; minutes?: number }
 }
 
 export interface QuickRecap {
@@ -53,16 +55,29 @@ export function capHeight(symbols: { text: string; bbox: { y0: number; y1: numbe
 
 export const emptyPlatform = (): QuickPlatform => ({ artists: [], songs: [], minutes: null, genre: null })
 
-/** Song lists: more songs wins; on a tie, the one that also names the artists. */
-const richer = (songs: QuickSong[]) => songs.length * 10 + songs.filter((s) => s.artist).length
+/** Score for a list with no parser score (typed in by hand): as trusted as a numbered list. */
+const fallback = (p: QuickPlatform): NonNullable<QuickPlatform['score']> => ({
+  artists: p.artists.length ? 3000 + p.artists.length * 100 : 0,
+  songs: p.songs.length ? 3000 + p.songs.length * 100 + p.songs.filter((s) => s.artist).length * 10 : 0,
+})
 
-/** Fills what `into` is missing from `from`. Longer lists win; the larger minute count wins. */
+/** Combines two readings of the same platform, keeping the better list of each kind and the larger minute count. */
 export function mergePlatform(into: QuickPlatform, from: QuickPlatform): QuickPlatform {
+  const a = into.score ?? fallback(into)
+  const b = from.score ?? fallback(from)
+  const artistsFrom = from.artists.length > 0 && b.artists > a.artists
+  const songsFrom = from.songs.length > 0 && b.songs > a.songs
+  // Genre: the one read with more confidence; a typed-in genre (no score) is kept.
+  const genreFrom = !!from.genre && (!into.genre || (b.genre ?? 100) > (a.genre ?? 100))
+  // Minutes: the clearest read (a misread digit has lower confidence), then the larger.
+  const minutesFrom =
+    !!from.minutes && (!into.minutes || (b.minutes ?? 100) > (a.minutes ?? 100) || ((b.minutes ?? 100) === (a.minutes ?? 100) && from.minutes > into.minutes))
   return {
-    artists: from.artists.length > into.artists.length ? from.artists : into.artists,
-    songs: richer(from.songs) > richer(into.songs) ? from.songs : into.songs,
-    minutes: Math.max(into.minutes ?? 0, from.minutes ?? 0) || null,
-    genre: into.genre ?? from.genre,
+    artists: artistsFrom ? from.artists : into.artists,
+    songs: songsFrom ? from.songs : into.songs,
+    minutes: minutesFrom ? from.minutes : into.minutes,
+    genre: genreFrom ? from.genre : into.genre,
+    score: { artists: artistsFrom ? b.artists : a.artists, songs: songsFrom ? b.songs : a.songs, genre: genreFrom ? b.genre : a.genre, minutes: minutesFrom ? b.minutes : a.minutes },
   }
 }
 

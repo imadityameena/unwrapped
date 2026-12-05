@@ -1,6 +1,6 @@
-import type { Page } from 'tesseract.js'
+import type { Page, PSM } from 'tesseract.js'
 import { parseScreenshot } from './parse'
-import { capHeight, mergePlatform, type OcrWord, type ScreenshotReading } from './types'
+import { capHeight, hasContent, mergePlatform, type OcrWord, type ScreenshotReading } from './types'
 
 /**
  * Text recognition with Tesseract.js, entirely in the browser. The library is
@@ -16,7 +16,7 @@ export interface Reader {
 export class UnreadableImageError extends Error {}
 
 export async function createReader(): Promise<Reader> {
-  const { createWorker } = await import('tesseract.js')
+  const { createWorker, PSM } = await import('tesseract.js')
   let report: (p: number) => void = () => {}
   const worker = await createWorker('eng', 1, {
     logger: (m) => {
@@ -24,18 +24,32 @@ export async function createReader(): Promise<Reader> {
     },
   })
 
+  /**
+   * Each pass is one prepared image read with one page-layout mode. Tesseract.js defaults
+   * to "one uniform block" (6), which drops oversized numbers ("14,179") on its own, so it is
+   * paired with "one column of lines of any size" (4). Every pass rescues cards the others
+   * miss; measured on a set of real-style recap cards, the three together read all of them.
+   */
+  const passes: [keyof Prepared, PSM][] = [
+    ['flat', PSM.SINGLE_COLUMN],
+    ['color', PSM.SINGLE_BLOCK],
+    ['gray', PSM.SINGLE_COLUMN],
+  ]
+
   return {
     async read(file, onProgress) {
-      const variants = await prepare(file)
-      let result: ScreenshotReading | null = null
-      for (const [n, canvas] of variants.entries()) {
-        report = (p) => onProgress((n + p) / variants.length)
-        const { data } = await worker.recognize(canvas, {}, { blocks: true })
-        const reading = parseScreenshot(wordsOf(data))
-        result = result ? mergeReadings(result, reading) : reading
+      const images = await prepare(file)
+      const readings: ScreenshotReading[] = []
+      for (const [n, [image, mode]] of passes.entries()) {
+        // Two passes that agree are trusted; the third only runs when they don't.
+        if (n === 2 && same(readings[0], readings[1])) break
+        report = (p) => onProgress((n + p) / passes.length)
+        await worker.setParameters({ tessedit_pageseg_mode: mode })
+        const { data } = await worker.recognize(images[image], {}, { blocks: true })
+        readings.push(parseScreenshot(wordsOf(data)))
       }
       onProgress(1)
-      return result!
+      return readings.reduce(mergeReadings)
     },
     close: async () => {
       await worker.terminate()
@@ -53,6 +67,9 @@ function wordsOf(page: Page): OcrWord[] {
   )
 }
 
+const same = (a: ScreenshotReading, b: ScreenshotReading) =>
+  hasContent(a) && JSON.stringify([a.artists, a.songs, a.minutes, a.genre]) === JSON.stringify([b.artists, b.songs, b.minutes, b.genre])
+
 export function mergeReadings(a: ScreenshotReading, b: ScreenshotReading): ScreenshotReading {
   return { ...mergePlatform(a, b), source: a.source ?? b.source, year: a.year ?? b.year }
 }
@@ -67,13 +84,21 @@ const canvas = (w: number, h: number) => {
 }
 
 /**
- * Two versions of the screenshot, read one after the other:
+ * Three versions of the screenshot:
  * 1. Background flattened: the image minus a heavy blur of itself. Recap cards
  *    put text on gradients, which defeat Tesseract's single global threshold;
- *    this keeps only local contrast (the letters), light-on-dark or dark-on-light.
- * 2. Plain grayscale, which reads some bold display text better.
+ *    this keeps only local contrast (the letters), turned dark-on-light.
+ * 2. The original colors. Tesseract picks the color channel that separates text
+ *    best (white on pink is low contrast in luminance but high in green).
+ * 3. Plain grayscale, which reads thin serif display fonts best.
  */
-async function prepare(file: File): Promise<HTMLCanvasElement[]> {
+interface Prepared {
+  flat: HTMLCanvasElement
+  color: HTMLCanvasElement
+  gray: HTMLCanvasElement
+}
+
+async function prepare(file: File): Promise<Prepared> {
   let bitmap: ImageBitmap
   try {
     bitmap = await createImageBitmap(file)
@@ -85,16 +110,20 @@ async function prepare(file: File): Promise<HTMLCanvasElement[]> {
   const w = Math.round(bitmap.width * scale)
   const h = Math.round(bitmap.height * scale)
 
-  const gray = canvas(w, h)
-  const g = gray.getContext('2d', { willReadFrequently: true })!
-  g.drawImage(bitmap, 0, 0, w, h)
+  const color = canvas(w, h)
+  const c = color.getContext('2d', { willReadFrequently: true })!
+  c.drawImage(bitmap, 0, 0, w, h)
   bitmap.close()
-  const img = g.getImageData(0, 0, w, h)
+  const px = c.getImageData(0, 0, w, h).data
   const lum = new Float32Array(w * h)
+  const gray = canvas(w, h)
+  const g = gray.getContext('2d')!
+  const img = g.createImageData(w, h)
   for (let i = 0, p = 0; p < lum.length; i += 4, p++) {
-    const v = 0.299 * img.data[i] + 0.587 * img.data[i + 1] + 0.114 * img.data[i + 2]
+    const v = 0.299 * px[i] + 0.587 * px[i + 1] + 0.114 * px[i + 2]
     lum[p] = v
     img.data[i] = img.data[i + 1] = img.data[i + 2] = v
+    img.data[i + 3] = 255
   }
   g.putImageData(img, 0, 0)
 
@@ -109,27 +138,30 @@ async function prepare(file: File): Promise<HTMLCanvasElement[]> {
   b.drawImage(s2, 0, 0, w, h)
   const bg = b.getImageData(0, 0, w, h).data
 
-  // Local contrast, stretched so the 1st–99th percentiles span black to white.
+  // Local contrast: the background sits near zero and the text is the longer tail.
+  // Light text on dark is flipped, so the text always ends up black on white.
   const hp = new Float32Array(w * h)
   const hist = new Uint32Array(512)
   for (let p = 0; p < hp.length; p++) {
     hp[p] = lum[p] - bg[p * 4]
     hist[Math.max(0, Math.min(511, Math.round(hp[p]) + 256))]++
   }
-  const lo = percentile(hist, hp.length * 0.01) - 256
-  const hi = percentile(hist, hp.length * 0.99) - 256
-  const range = Math.max(1, hi - lo)
+  const lo = percentile(hist, hp.length * 0.005) - 256
+  const hi = percentile(hist, hp.length * 0.995) - 256
+  const lightText = hi > -lo
+  // The floor keeps faint gradient banding from being stretched into texture.
+  const gain = 255 / Math.max(48, lightText ? hi : -lo)
   const flat = canvas(w, h)
   const f = flat.getContext('2d')!
   const out = f.createImageData(w, h)
   for (let i = 0, p = 0; p < hp.length; i += 4, p++) {
-    const v = Math.max(0, Math.min(255, ((hp[p] - lo) / range) * 255))
+    const v = Math.max(0, Math.min(255, 255 - (lightText ? hp[p] : -hp[p]) * gain))
     out.data[i] = out.data[i + 1] = out.data[i + 2] = v
     out.data[i + 3] = 255
   }
   f.putImageData(out, 0, 0)
 
-  return [flat, gray]
+  return { flat, color, gray }
 }
 
 function percentile(hist: Uint32Array, count: number): number {
