@@ -82,7 +82,7 @@ export default function Landing() {
               Start with screenshots <span className="transition-transform duration-300 group-hover:translate-x-1">→</span>
             </LinkButton>
             <LinkButton variant="ghost" to="/upload">
-              I have my data export
+              Upload full history
             </LinkButton>
           </div>
           <p className="mt-5 text-sm text-mute">

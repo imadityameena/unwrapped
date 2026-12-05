@@ -1,5 +1,5 @@
 import type { Page, PSM } from 'tesseract.js'
-import { parseScreenshot } from './parse'
+import { parseCount, parseScreenshot } from './parse'
 import { capHeight, hasContent, mergePlatform, type OcrWord, type ScreenshotReading } from './types'
 
 /**
@@ -40,16 +40,60 @@ export async function createReader(): Promise<Reader> {
     async read(file, onProgress) {
       const images = await prepare(file)
       const readings: ScreenshotReading[] = []
+      let label: OcrWord | undefined
       for (const [n, [image, mode]] of passes.entries()) {
         // Two passes that agree are trusted; the third only runs when they don't.
         if (n === 2 && same(readings[0], readings[1])) break
         report = (p) => onProgress((n + p) / passes.length)
         await worker.setParameters({ tessedit_pageseg_mode: mode })
         const { data } = await worker.recognize(images[image], {}, { blocks: true })
-        readings.push(parseScreenshot(wordsOf(data)))
+        const words = wordsOf(data)
+        label ??= words.find((w) => /^minutes?$/i.test(w.text))
+        readings.push(parseScreenshot(words))
+      }
+      const reading = readings.reduce(mergeReadings)
+      // "minutes" read but not its number: huge bold digits ("1,161") are Tesseract's blind spot.
+      // Read just the area above the label, shrunk to text size, as digits only.
+      if (label && (!reading.minutes || (reading.score?.minutes ?? 100) < 70)) {
+        report = () => {}
+        const found = await readNumberAbove(label, images.gray, PSM.SINGLE_LINE)
+        // Replacing a number already read only fixes a misread digit, never changes its length.
+        if (found && (!reading.minutes || String(found.n).length === String(reading.minutes).length)) {
+          reading.minutes = found.n
+          reading.score = { ...(reading.score ?? { artists: 0, songs: 0 }), minutes: found.conf }
+        }
+        await worker.setParameters({ tessedit_char_whitelist: '' })
       }
       onProgress(1)
-      return readings.reduce(mergeReadings)
+      return reading
+
+      async function readNumberAbove(w: OcrWord, image: HTMLCanvasElement, mode: PSM) {
+        // The box can be much taller than the word; its letter height is the steadier size.
+        const lh = w.size ?? (w.y1 - w.y0) * 0.6
+        const labelTop = w.y1 - 1.4 * lh
+        const cx = (w.x0 + w.x1) / 2
+        const half = 1.6 * (w.x1 - w.x0)
+        const left = Math.max(0, Math.round(cx - half))
+        const top = Math.max(0, Math.round(labelTop - 4 * lh))
+        const width = Math.min(image.width, Math.round(cx + half)) - left
+        const height = Math.round(labelTop + 0.2 * lh) - top
+        if (width < 8 || height < 8) return null
+        // The label's height becomes ~24px, so digits twice its size end up a normal text size.
+        const k = Math.min(1, 24 / lh)
+        const crop = canvas(Math.round(width * k) + 40, Math.round(height * k) + 40)
+        const c = crop.getContext('2d')!
+        c.fillStyle = '#fff'
+        c.fillRect(0, 0, crop.width, crop.height)
+        c.imageSmoothingQuality = 'high'
+        c.drawImage(image, left, top, width, height, 20, 20, width * k, height * k)
+        await worker.setParameters({ tessedit_pageseg_mode: mode, tessedit_char_whitelist: '0123456789,.' })
+        const { data } = await worker.recognize(crop)
+        // The number-shaped piece ("1,161"), not stray marks around it read as digits ("5 1,161").
+        const pieces = data.text.split(/\s+/).filter((t) => /^\d{1,3}(,\d{3})+$|^\d+$/.test(t))
+        const text = pieces.sort((a, b) => Number(/,/.test(b)) - Number(/,/.test(a)) || b.length - a.length)[0] ?? ''
+        const n = text ? parseCount(text) : null
+        return n && n >= 10 ? { n, conf: data.confidence || 70 } : null
+      }
     },
     close: async () => {
       await worker.terminate()
@@ -127,23 +171,14 @@ async function prepare(file: File): Promise<Prepared> {
   }
   g.putImageData(img, 0, 0)
 
-  // Blur by shrinking twice and stretching back: fast and works in every browser.
-  const s1 = canvas(Math.ceil(w / 6), Math.ceil(h / 6))
-  s1.getContext('2d')!.drawImage(gray, 0, 0, s1.width, s1.height)
-  const s2 = canvas(Math.ceil(w / 30), Math.ceil(h / 30))
-  s2.getContext('2d')!.drawImage(s1, 0, 0, s2.width, s2.height)
-  const blur = canvas(w, h)
-  const b = blur.getContext('2d', { willReadFrequently: true })!
-  b.imageSmoothingQuality = 'high'
-  b.drawImage(s2, 0, 0, w, h)
-  const bg = b.getImageData(0, 0, w, h).data
+  const bg = blurred(lum, w, h, 30)
 
   // Local contrast: the background sits near zero and the text is the longer tail.
   // Light text on dark is flipped, so the text always ends up black on white.
   const hp = new Float32Array(w * h)
   const hist = new Uint32Array(512)
   for (let p = 0; p < hp.length; p++) {
-    hp[p] = lum[p] - bg[p * 4]
+    hp[p] = lum[p] - bg[p]
     hist[Math.max(0, Math.min(511, Math.round(hp[p]) + 256))]++
   }
   const lo = percentile(hist, hp.length * 0.005) - 256
@@ -162,6 +197,45 @@ async function prepare(file: File): Promise<Prepared> {
   f.putImageData(out, 0, 0)
 
   return { flat, color, gray }
+}
+
+/**
+ * A heavy blur, the background under the text: the average of each cell×cell block,
+ * stretched back smoothly. Done in plain arithmetic, not by scaling canvases, so every
+ * device (GPU or not) gets exactly the same image and therefore the same reading.
+ */
+function blurred(src: Float32Array, w: number, h: number, cell: number): Float32Array {
+  const gw = Math.ceil(w / cell)
+  const gh = Math.ceil(h / cell)
+  const sum = new Float64Array(gw * gh)
+  const count = new Uint32Array(gw * gh)
+  for (let y = 0; y < h; y++) {
+    const row = Math.floor(y / cell) * gw
+    for (let x = 0; x < w; x++) {
+      const k = row + Math.floor(x / cell)
+      sum[k] += src[y * w + x]
+      count[k]++
+    }
+  }
+  const avg = new Float32Array(gw * gh)
+  for (let k = 0; k < avg.length; k++) avg[k] = sum[k] / count[k]
+  const out = new Float32Array(w * h)
+  for (let y = 0; y < h; y++) {
+    const gy = Math.min(gh - 1, Math.max(0, (y + 0.5) / cell - 0.5))
+    const y0 = Math.floor(gy)
+    const y1 = Math.min(gh - 1, y0 + 1)
+    const ty = gy - y0
+    for (let x = 0; x < w; x++) {
+      const gx = Math.min(gw - 1, Math.max(0, (x + 0.5) / cell - 0.5))
+      const x0 = Math.floor(gx)
+      const x1 = Math.min(gw - 1, x0 + 1)
+      const tx = gx - x0
+      const top = avg[y0 * gw + x0] * (1 - tx) + avg[y0 * gw + x1] * tx
+      const bottom = avg[y1 * gw + x0] * (1 - tx) + avg[y1 * gw + x1] * tx
+      out[y * w + x] = top * (1 - ty) + bottom * ty
+    }
+  }
+  return out
 }
 
 function percentile(hist: Uint32Array, count: number): number {

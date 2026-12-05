@@ -53,7 +53,7 @@ function NoInvite({ me }: { me: Snapshot | null }) {
         {me ? <InviteButton snapshot={me} variant="primary" /> : <LinkButton to="/quick">Make my recap with screenshots</LinkButton>}
         {!me && (
           <LinkButton variant="ghost" to="/upload">
-            I have my data export
+            Upload full history
           </LinkButton>
         )}
       </div>
@@ -93,7 +93,7 @@ function Invited({ them }: { them: Snapshot }) {
       <div className="mt-8 flex flex-wrap gap-3">
         <LinkButton to="/quick">Use my Wrapped screenshots →</LinkButton>
         <LinkButton variant="ghost" to="/upload">
-          I have my data export
+          Upload full history
         </LinkButton>
       </div>
       <p className="mt-5 text-sm text-mute">Everything runs in your browser. Nothing is uploaded.</p>
