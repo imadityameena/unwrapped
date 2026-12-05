@@ -22,6 +22,17 @@ export default function Upload() {
         </Link>
       </p>
 
+      <Link
+        to="/quick"
+        className="glass gradient-border mt-6 flex flex-col gap-1 rounded-2xl px-5 py-4 transition hover:bg-white/5 sm:flex-row sm:items-center sm:justify-between"
+      >
+        <span>
+          <span className="font-script text-xl text-gradient">Still waiting on your export?</span>{' '}
+          <span className="text-sm text-mute">Get a quick recap from your Wrapped or Recap screenshots.</span>
+        </span>
+        <span className="font-display text-sm font-semibold">Quick Mode →</span>
+      </Link>
+
       <div className="mt-10 grid gap-6 md:grid-cols-2">
         <Dropzone
           platform="spotify"

@@ -91,7 +91,14 @@ export default function Landing() {
               Try with sample data
             </Button>
           </div>
-          <p className="mt-7 flex items-center gap-2 text-sm text-mute">
+          <p className="mt-5 text-sm text-mute">
+            Export not here yet?{' '}
+            <Link to="/quick" className="text-paper underline decoration-lilac underline-offset-4">
+              Use your Wrapped screenshots
+            </Link>{' '}
+            for a quick recap.
+          </p>
+          <p className="mt-5 flex items-center gap-2 text-sm text-mute">
             <span className="relative flex h-2 w-2">
               <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-music opacity-60" />
               <span className="relative inline-flex h-2 w-2 rounded-full bg-music" />

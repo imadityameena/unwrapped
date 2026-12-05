@@ -1,24 +1,33 @@
 import type { Insights, RankItem } from '../insights/types'
 import { compareDuration, hours, num } from '../format'
 import {
-  COLORS,
+  CONTENT,
   FONT,
   H,
   MESHES,
   PAD,
   W,
   ellipsize,
+  eyebrow,
   fitFont,
+  frame,
   loadFonts,
   paintGrain,
-  paintMesh,
+  panel,
   roundRect,
   setFont,
   signature,
   sparkle,
+  sparkles,
+  withAlpha,
   wrap,
+  COLORS,
+  type CardOptions,
+  type Ctx,
   type Mesh,
 } from './draw'
+
+export type { CardOptions }
 
 export type CardId = 'summary' | 'minutes' | 'artists' | 'songs' | 'personality' | 'videos' | 'creators'
 
@@ -27,12 +36,6 @@ export interface CardDef {
   title: string
 }
 
-export interface CardOptions {
-  /** Sample data: the card says so, so nobody posts made-up stats as their own. */
-  demo?: boolean
-  /** Shown in the footer, e.g. "unwrapped.vercel.app". */
-  host?: string
-}
 
 /** The cards this year has enough data for, in display order. */
 export function availableCards(i: Insights): CardDef[] {
@@ -76,46 +79,6 @@ export function cardFileName(id: CardId, year: number): string {
 
 /* ---------- Shared pieces ---------- */
 
-type Ctx = CanvasRenderingContext2D
-const CONTENT = W - PAD * 2
-
-const withAlpha = (hex: string, a: number) => hex + Math.round(a * 255).toString(16).padStart(2, '0')
-
-/** Background, wordmark, year pill and footer. Returns the text color. */
-function frame(ctx: Ctx, mesh: Mesh, ink: boolean, i: Insights, opts: CardOptions): string {
-  paintMesh(ctx, mesh)
-  const fg = ink ? COLORS.ink : COLORS.paper
-  ctx.fillStyle = fg
-  ctx.textAlign = 'left'
-
-  setFont(ctx, 600, 46, FONT.display, -0.5)
-  ctx.fillText('unwrapped', PAD, 170)
-
-  setFont(ctx, 500, 30, FONT.mono, 4)
-  const label = String(i.year)
-  const pw = ctx.measureText(label).width + 52
-  roundRect(ctx, W - PAD - pw, 122, pw, 64, 32)
-  ctx.strokeStyle = withAlpha(fg, 0.5)
-  ctx.lineWidth = 3
-  ctx.stroke()
-  ctx.fillText(label, W - PAD - pw + 28, 165)
-
-  setFont(ctx, 500, 26, FONT.mono, 5)
-  ctx.globalAlpha = 0.7
-  ctx.fillText(opts.demo ? 'SAMPLE DATA · NOT REAL' : (opts.host ?? 'unwrapped').toUpperCase(), PAD, H - 120)
-  ctx.textAlign = 'right'
-  ctx.fillText('MY YEAR, UNWRAPPED', W - PAD, H - 120)
-  ctx.textAlign = 'left'
-  ctx.globalAlpha = 1
-  return fg
-}
-
-function eyebrow(ctx: Ctx, text: string, x: number, y: number, fg: string, width = CONTENT, size = 30) {
-  setFont(ctx, 500, size, FONT.mono, size * 0.23)
-  ctx.fillStyle = withAlpha(fg, 0.75)
-  ctx.fillText(ellipsize(ctx, text.toUpperCase(), width), x, y)
-}
-
 /** Draws wrapped lines and returns the baseline of the last one. */
 function lines(ctx: Ctx, text: string, y: number, step: number, maxLines = 3, width = CONTENT): number {
   const ls = wrap(ctx, text, width, maxLines)
@@ -129,12 +92,6 @@ function bigName(ctx: Ctx, name: string, y: number, max: number, min: number): n
   if ('letterSpacing' in ctx) ctx.letterSpacing = `${-size * 0.02}px`
   ctx.fillText(ellipsize(ctx, name, CONTENT), PAD, y + size * 0.8)
   return y + size * 0.8
-}
-
-function sparkles(ctx: Ctx, fg: string) {
-  sparkle(ctx, W - 170, 420, 54, fg, 0.85)
-  sparkle(ctx, W - 250, 520, 30, fg, 0.6)
-  sparkle(ctx, 150, H - 320, 40, fg, 0.5)
 }
 
 /* ---------- Cards ---------- */
@@ -152,7 +109,7 @@ interface RankSpec {
 }
 
 function rankCard(ctx: Ctx, i: Insights, opts: CardOptions, s: RankSpec) {
-  const fg = frame(ctx, s.mesh, s.ink, i, opts)
+  const fg = frame(ctx, s.mesh, s.ink, i.year, opts)
   sparkles(ctx, fg)
   eyebrow(ctx, s.kicker, PAD, 520, fg)
 
@@ -202,7 +159,7 @@ function rankCard(ctx: Ctx, i: Insights, opts: CardOptions, s: RankSpec) {
 
 /** A big counted number with a script line under it. */
 function numberCard(ctx: Ctx, i: Insights, opts: CardOptions, s: { mesh: Mesh; kicker: string; value: number; unit: string; script: string; note?: string }) {
-  const fg = frame(ctx, s.mesh, true, i, opts)
+  const fg = frame(ctx, s.mesh, true, i.year, opts)
   sparkles(ctx, fg)
   eyebrow(ctx, s.kicker, PAD, 700, fg)
 
@@ -225,7 +182,7 @@ function numberCard(ctx: Ctx, i: Insights, opts: CardOptions, s: { mesh: Mesh; k
 
 function personalityCard(ctx: Ctx, i: Insights, opts: CardOptions) {
   const p = i.personality!
-  const fg = frame(ctx, MESHES.orchid, false, i, opts)
+  const fg = frame(ctx, MESHES.orchid, false, i.year, opts)
   sparkles(ctx, fg)
   eyebrow(ctx, `my ${i.year} personality`, PAD, 640, fg)
 
@@ -249,18 +206,9 @@ function personalityCard(ctx: Ctx, i: Insights, opts: CardOptions) {
   reason.forEach((l, n) => ctx.fillText(l, PAD + 44, y + 70 + 76 + n * 54))
 }
 
-function panel(ctx: Ctx, x: number, y: number, w: number, h: number) {
-  roundRect(ctx, x, y, w, h, 36)
-  ctx.fillStyle = 'rgba(255,255,255,0.06)'
-  ctx.fill()
-  ctx.strokeStyle = 'rgba(255,255,255,0.14)'
-  ctx.lineWidth = 2
-  ctx.stroke()
-}
-
 function summaryCard(ctx: Ctx, i: Insights, opts: CardOptions) {
   const { music, video, personality } = i
-  const fg = frame(ctx, MESHES.night, false, i, opts)
+  const fg = frame(ctx, MESHES.night, false, i.year, opts)
   sparkle(ctx, W - 170, 330, 50, COLORS.lilac, 0.9)
 
   ctx.fillStyle = fg

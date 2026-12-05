@@ -43,12 +43,13 @@ src/
     data/        Data model (types.ts) and cleaning (dedupe, overlap, year totals)
     enrich/      YouTube Data API video lookups (IDs only)
     insights/    computeInsights(dataset, year) + the 12 personalities
+    quick/       Quick Mode: screenshot OCR (Tesseract.js), layout-aware parser, quick card
     demo/        Generated sample year for "Try with sample data"
     share/       Share cards drawn on a canvas (1080×1920 JPEG), no server
     storage/     IndexedDB: saved dataset + video lookup cache
     pipeline/    Messages between the page and the worker
   workers/       pipeline.worker.ts: read → parse → clean → enrich → save
-  pages/         Landing, Upload, Processing, Recap, Story, Share, Guide, Privacy
+  pages/         Landing, Upload, Processing, Recap, Story, Share, Quick, Guide, Privacy
   store/         Global state (Zustand)
   index.css      Theme tokens: colors, fonts, utilities
 ```
@@ -71,5 +72,5 @@ If Takeout was exported as HTML, the upload page explains how to re-export as JS
 - [x] **Phase 3, Insights:** single-platform and cross-platform insights, archetypes, demo dataset
 - [x] **Phase 4, Experience:** story player, slides, animations
 - [x] **Phase 5, Sharing:** share cards, image export, Web Share API
-- [ ] **Phase 6, Quick Mode:** screenshot upload + OCR
+- [x] **Phase 6, Quick Mode:** screenshot upload + OCR
 - [ ] **Phase 7, Launch**

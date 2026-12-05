@@ -5,38 +5,12 @@ import { Reveal } from '../components/ui/Reveal'
 import { computeInsights } from '../lib/insights/compute'
 import type { Insights } from '../lib/insights/types'
 import { CARD_TYPE, availableCards, cardFileName, cardToBlob, renderCard, type CardDef } from '../lib/share/cards'
+import { canShareFiles, download, share } from '../lib/share/actions'
 import { useDatasetStore } from '../store/datasetStore'
 
 interface Made {
   url: string
   file: File
-}
-
-/** Whether this browser can hand image files to the system share sheet (most phones). */
-const canShareFiles = (() => {
-  try {
-    return typeof navigator.canShare === 'function' && navigator.canShare({ files: [new File([''], 'x.jpg', { type: 'image/jpeg' })] })
-  } catch {
-    return false
-  }
-})()
-
-function download(blob: Blob, name: string) {
-  const url = URL.createObjectURL(blob)
-  const a = document.createElement('a')
-  a.href = url
-  a.download = name
-  a.click()
-  setTimeout(() => URL.revokeObjectURL(url), 2000)
-}
-
-async function share(files: File[]) {
-  try {
-    await navigator.share({ files, title: 'My year, unwrapped' })
-  } catch (e) {
-    // Closing the share sheet is not an error. Anything else: fall back to saving.
-    if ((e as Error).name !== 'AbortError') files.forEach((f) => download(f, f.name))
-  }
 }
 
 export default function Share() {

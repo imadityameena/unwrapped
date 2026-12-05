@@ -171,3 +171,67 @@ export function sparkle(ctx: CanvasRenderingContext2D, x: number, y: number, siz
   ctx.fill(SPARKLE)
   ctx.restore()
 }
+
+/* ---------- Card furniture ---------- */
+
+export interface CardOptions {
+  /** Sample data: the card says so, so nobody posts made-up stats as their own. */
+  demo?: boolean
+  /** Shown in the footer, e.g. "unwrapped.vercel.app". */
+  host?: string
+}
+
+export type Ctx = CanvasRenderingContext2D
+export const CONTENT = W - PAD * 2
+
+export const withAlpha = (hex: string, a: number) => hex + Math.round(a * 255).toString(16).padStart(2, '0')
+
+/** Background, wordmark, year pill and footer. Returns the text color. */
+export function frame(ctx: Ctx, mesh: Mesh, ink: boolean, year: number, opts: CardOptions): string {
+  paintMesh(ctx, mesh)
+  const fg = ink ? COLORS.ink : COLORS.paper
+  ctx.fillStyle = fg
+  ctx.textAlign = 'left'
+
+  setFont(ctx, 600, 46, FONT.display, -0.5)
+  ctx.fillText('unwrapped', PAD, 170)
+
+  setFont(ctx, 500, 30, FONT.mono, 4)
+  const label = String(year)
+  const pw = ctx.measureText(label).width + 52
+  roundRect(ctx, W - PAD - pw, 122, pw, 64, 32)
+  ctx.strokeStyle = withAlpha(fg, 0.5)
+  ctx.lineWidth = 3
+  ctx.stroke()
+  ctx.fillText(label, W - PAD - pw + 28, 165)
+
+  setFont(ctx, 500, 26, FONT.mono, 5)
+  ctx.globalAlpha = 0.7
+  ctx.fillText(opts.demo ? 'SAMPLE DATA · NOT REAL' : (opts.host ?? 'unwrapped').toUpperCase(), PAD, H - 120)
+  ctx.textAlign = 'right'
+  ctx.fillText('MY YEAR, UNWRAPPED', W - PAD, H - 120)
+  ctx.textAlign = 'left'
+  ctx.globalAlpha = 1
+  return fg
+}
+
+export function eyebrow(ctx: Ctx, text: string, x: number, y: number, fg: string, width = CONTENT, size = 30) {
+  setFont(ctx, 500, size, FONT.mono, size * 0.23)
+  ctx.fillStyle = withAlpha(fg, 0.75)
+  ctx.fillText(ellipsize(ctx, text.toUpperCase(), width), x, y)
+}
+
+export function sparkles(ctx: Ctx, fg: string) {
+  sparkle(ctx, W - 170, 420, 54, fg, 0.85)
+  sparkle(ctx, W - 250, 520, 30, fg, 0.6)
+  sparkle(ctx, 150, H - 320, 40, fg, 0.5)
+}
+
+export function panel(ctx: Ctx, x: number, y: number, w: number, h: number) {
+  roundRect(ctx, x, y, w, h, 36)
+  ctx.fillStyle = 'rgba(255,255,255,0.06)'
+  ctx.fill()
+  ctx.strokeStyle = 'rgba(255,255,255,0.14)'
+  ctx.lineWidth = 2
+  ctx.stroke()
+}

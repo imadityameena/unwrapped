@@ -8,6 +8,10 @@ const POINTS = [
     body: 'To estimate how long you watched, we look up video lengths with the YouTube Data API. Only the video IDs are sent for this. Nothing else about you is sent.',
   },
   {
+    title: 'Quick Mode screenshots',
+    body: 'Screenshots are read on your device with Tesseract, an open-source text reader. The first time, your browser downloads the reader (about 5 MB) from the jsDelivr CDN. Your screenshots are never uploaded or saved, and you can check and edit everything it reads.',
+  },
+  {
     title: 'Saved only in your browser',
     body: 'Your results can be saved in your browser so you can come back without uploading again. You can delete them at any time.',
   },
