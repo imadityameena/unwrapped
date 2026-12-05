@@ -1,0 +1,173 @@
+/**
+ * Canvas helpers for share cards. Cards are drawn directly with the 2D API
+ * (not screenshotted from the DOM) so the output is identical everywhere and
+ * nothing leaves the browser.
+ */
+
+export const W = 1080
+export const H = 1920
+export const PAD = 96
+
+export const COLORS = {
+  ink: '#09080f',
+  paper: '#f7f4ee',
+  mute: '#a7a2bd',
+  music: '#5ef2b8',
+  sky: '#7cc8ff',
+  lilac: '#b9a7ff',
+  rose: '#ff7ac6',
+  peach: '#ffb38a',
+  video: '#ff6b6b',
+}
+
+export const FONT = {
+  display: '"Clash Display", "Syne", ui-sans-serif, sans-serif',
+  sans: '"Satoshi", "Inter", ui-sans-serif, sans-serif',
+  script: '"Yellowtail", "Brush Script MT", cursive',
+  mono: 'ui-monospace, "SF Mono", "JetBrains Mono", Menlo, monospace',
+}
+
+/** Wait for the web fonts the cards use, so the first card isn't drawn in a fallback. */
+export async function loadFonts(): Promise<void> {
+  const faces = ['700 100px "Clash Display"', '600 100px "Clash Display"', '500 40px "Satoshi"', '700 40px "Satoshi"', '400 100px "Yellowtail"']
+  await Promise.all(faces.map((f) => document.fonts.load(f).catch(() => [])))
+}
+
+/* ---------- Backgrounds (same meshes as the CSS utilities) ---------- */
+
+/** [centerX, centerY, radiusX, radiusY] as fractions of the card, color as #rrggbb or #rrggbbaa, and where it fades out. */
+type Layer = [number, number, number, number, string, number]
+export interface Mesh {
+  base: string
+  layers: Layer[]
+}
+
+export const MESHES = {
+  night: { base: '#161325', layers: [[1, 0, 1, 0.7, '#b9a7ff73', 0.6], [0, 1, 0.9, 0.7, '#5ef2b840', 0.6]] },
+  music: { base: '#2fd99a', layers: [[0, 0, 1.2, 0.8, '#b6ffe0', 0.55], [1, 0.3, 0.9, 0.7, '#7cc8ff', 0.6], [0.3, 1, 1.2, 0.9, '#0e8a63', 0.65]] },
+  sunset: { base: '#ff6b8a', layers: [[0, 0, 1.1, 0.8, '#ffd1a8', 0.55], [1, 0.2, 0.9, 0.8, '#ff7ac6', 0.6], [0.4, 1, 1.2, 0.9, '#6d3bf0', 0.65]] },
+  ocean: { base: '#3b4fd1', layers: [[0, 0, 1.1, 0.8, '#7cc8ff', 0.55], [1, 0.6, 0.9, 0.8, '#8b5cf6', 0.6], [0.2, 1, 1.2, 0.9, '#1b2a6b', 0.65]] },
+  video: { base: '#ff6b6b', layers: [[1, 0, 1.1, 0.8, '#ffe0a8', 0.55], [0, 0.4, 0.9, 0.8, '#ff7ac6', 0.6], [0.6, 1, 1.2, 0.9, '#b3261c', 0.65]] },
+  orchid: { base: '#9b4dd8', layers: [[0, 0, 1.1, 0.8, '#ffb0e0', 0.55], [1, 0.4, 0.9, 0.8, '#b9a7ff', 0.6], [0.3, 1, 1.2, 0.9, '#4b1d8f', 0.65]] },
+  ember: { base: '#1c0f16', layers: [[1, 0, 1, 0.7, '#ff6b6b80', 0.6], [0, 1, 0.9, 0.7, '#ffb38a4d', 0.6]] },
+} satisfies Record<string, Mesh>
+
+export function paintMesh(ctx: CanvasRenderingContext2D, mesh: Mesh) {
+  ctx.fillStyle = mesh.base
+  ctx.fillRect(0, 0, W, H)
+  // CSS paints the first layer on top, so draw them back to front.
+  for (const [x, y, rx, ry, color, stop] of [...mesh.layers].reverse()) {
+    ctx.save()
+    ctx.translate(x * W, y * H)
+    ctx.scale(rx * W, ry * H)
+    const g = ctx.createRadialGradient(0, 0, 0, 0, 0, 1)
+    g.addColorStop(0, color)
+    // Fade to the same hue, not to transparent black, to avoid a grey rim.
+    g.addColorStop(stop, color.slice(0, 7) + '00')
+    ctx.fillStyle = g
+    ctx.fillRect(-4, -4, 8, 8)
+    ctx.restore()
+  }
+}
+
+let noise: HTMLCanvasElement | null = null
+
+/** Film grain, like the site's overlay. */
+export function paintGrain(ctx: CanvasRenderingContext2D) {
+  if (!noise) {
+    noise = document.createElement('canvas')
+    noise.width = noise.height = 256
+    const n = noise.getContext('2d')!
+    const img = n.createImageData(256, 256)
+    for (let i = 0; i < img.data.length; i += 4) {
+      const v = Math.random() * 255
+      img.data[i] = img.data[i + 1] = img.data[i + 2] = v
+      img.data[i + 3] = 255
+    }
+    n.putImageData(img, 0, 0)
+  }
+  ctx.save()
+  ctx.globalAlpha = 0.07
+  ctx.globalCompositeOperation = 'overlay'
+  ctx.fillStyle = ctx.createPattern(noise, 'repeat')!
+  ctx.fillRect(0, 0, W, H)
+  ctx.restore()
+}
+
+/* ---------- Text ---------- */
+
+export function setFont(ctx: CanvasRenderingContext2D, weight: number, size: number, family: string, spacing = 0) {
+  ctx.font = `${weight} ${size}px ${family}`
+  if ('letterSpacing' in ctx) ctx.letterSpacing = `${spacing}px`
+}
+
+/** Largest size from `max` down to `min` at which `text` fits in `width`. */
+export function fitFont(ctx: CanvasRenderingContext2D, text: string, width: number, max: number, min: number, weight: number, family: string): number {
+  let size = max
+  setFont(ctx, weight, size, family)
+  while (size > min && ctx.measureText(text).width > width) {
+    size = Math.max(min, Math.floor(size * 0.94))
+    setFont(ctx, weight, size, family)
+  }
+  return size
+}
+
+/** Cuts `text` with an ellipsis so it fits in `width` at the current font. */
+export function ellipsize(ctx: CanvasRenderingContext2D, text: string, width: number): string {
+  if (ctx.measureText(text).width <= width) return text
+  let lo = 0
+  let hi = text.length
+  while (lo < hi) {
+    const mid = Math.ceil((lo + hi) / 2)
+    if (ctx.measureText(text.slice(0, mid).trimEnd() + '…').width <= width) lo = mid
+    else hi = mid - 1
+  }
+  return text.slice(0, lo).trimEnd() + '…'
+}
+
+/** Splits text into lines that fit `width`, at most `maxLines` (the last one ellipsized). */
+export function wrap(ctx: CanvasRenderingContext2D, text: string, width: number, maxLines = 3): string[] {
+  const lines: string[] = []
+  let line = ''
+  for (const word of text.split(/\s+/)) {
+    const next = line ? `${line} ${word}` : word
+    if (ctx.measureText(next).width <= width || !line) line = next
+    else {
+      lines.push(line)
+      line = word
+    }
+  }
+  if (line) lines.push(line)
+  if (lines.length > maxLines) {
+    const kept = lines.slice(0, maxLines)
+    kept[maxLines - 1] = ellipsize(ctx, `${kept[maxLines - 1]} ${lines.slice(maxLines).join(' ')}`, width)
+    return kept
+  }
+  return lines.map((l) => ellipsize(ctx, l, width))
+}
+
+/** Mint → sky → lilac → rose → peach across a span, for gradient text. */
+export function signature(ctx: CanvasRenderingContext2D, x: number, width: number): CanvasGradient {
+  const g = ctx.createLinearGradient(x, 0, x + width, 0)
+  ;[COLORS.music, COLORS.sky, COLORS.lilac, COLORS.rose, COLORS.peach].forEach((c, i) => g.addColorStop(i / 4, c))
+  return g
+}
+
+/* ---------- Shapes ---------- */
+
+export function roundRect(ctx: CanvasRenderingContext2D, x: number, y: number, w: number, h: number, r: number) {
+  ctx.beginPath()
+  ctx.roundRect(x, y, w, h, r)
+}
+
+const SPARKLE = new Path2D('M12 0c.6 6.2 5.8 11.4 12 12-6.2.6-11.4 5.8-12 12-.6-6.2-5.8-11.4-12-12C6.2 11.4 11.4 6.2 12 0Z')
+
+export function sparkle(ctx: CanvasRenderingContext2D, x: number, y: number, size: number, color: string, alpha = 1) {
+  ctx.save()
+  ctx.globalAlpha = alpha
+  ctx.translate(x - size / 2, y - size / 2)
+  ctx.scale(size / 24, size / 24)
+  ctx.fillStyle = color
+  ctx.fill(SPARKLE)
+  ctx.restore()
+}

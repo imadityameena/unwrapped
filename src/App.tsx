@@ -7,6 +7,7 @@ import Upload from './pages/Upload'
 import Processing from './pages/Processing'
 import Recap from './pages/Recap'
 import Story from './pages/Story'
+import Share from './pages/Share'
 import Guide from './pages/Guide'
 import Privacy from './pages/Privacy'
 import { LinkButton } from './components/ui/Button'
@@ -38,6 +39,7 @@ export default function App() {
           <Route path="upload" element={<Upload />} />
           <Route path="processing" element={<Processing />} />
           <Route path="recap" element={<Recap />} />
+          <Route path="share" element={<Share />} />
           <Route path="guide" element={<Guide />} />
           <Route path="privacy" element={<Privacy />} />
           <Route path="*" element={<NotFound />} />

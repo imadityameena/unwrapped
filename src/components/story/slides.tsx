@@ -1,4 +1,5 @@
 import { motion } from 'motion/react'
+import { Link } from 'react-router-dom'
 import { Heatmap } from '../ui/Charts'
 import type { Insights } from '../../lib/insights/types'
 import { WEEKDAYS, compareDuration, dayLabel, hourLabel, hours, num, pct } from '../../lib/format'
@@ -350,24 +351,29 @@ export function buildSlides(i: Insights): Slide[] {
             ))}
           </div>
           <motion.div variants={rise} className="mt-[7cqw] flex flex-col gap-[2.5cqw]">
-            <button
-              type="button"
-              onClick={close}
-              className="rounded-full bg-signature px-6 py-[3.6cqw] font-display text-[4.4cqw] font-semibold text-ink shadow-[0_10px_40px_-10px] shadow-lilac/60 transition active:scale-[0.97]"
+            <Link
+              to={`/share?year=${i.year}`}
+              className="rounded-full bg-signature px-6 py-[3.6cqw] text-center font-display text-[4.4cqw] font-semibold text-ink shadow-[0_10px_40px_-10px] shadow-lilac/60 transition active:scale-[0.97]"
             >
-              See all your stats
-            </button>
-            <button
-              type="button"
-              onClick={restart}
-              className="rounded-full border border-white/20 bg-white/5 px-6 py-[3.6cqw] font-display text-[4.4cqw] font-semibold backdrop-blur transition hover:bg-white/10 active:scale-[0.97]"
-            >
-              ↺ Watch again
-            </button>
+              Get your share cards
+            </Link>
+            <div className="grid grid-cols-2 gap-[2.5cqw]">
+              <button
+                type="button"
+                onClick={close}
+                className="rounded-full border border-white/20 bg-white/5 px-4 py-[3.2cqw] font-display text-[3.8cqw] font-semibold backdrop-blur transition hover:bg-white/10 active:scale-[0.97]"
+              >
+                All your stats
+              </button>
+              <button
+                type="button"
+                onClick={restart}
+                className="rounded-full border border-white/20 bg-white/5 px-4 py-[3.2cqw] font-display text-[3.8cqw] font-semibold backdrop-blur transition hover:bg-white/10 active:scale-[0.97]"
+              >
+                ↺ Watch again
+              </button>
+            </div>
           </motion.div>
-          <motion.p variants={rise} className="mt-[4cqw] text-center text-[3.2cqw] text-mute">
-            Share cards are coming soon.
-          </motion.p>
         </Frame>
       )
     },

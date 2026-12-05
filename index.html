@@ -8,7 +8,9 @@
     <meta name="description" content="Unwrapped — your Spotify and YouTube year, combined into one story. Processed entirely in your browser." />
     <title>Unwrapped — Your whole year, one story</title>
     <link rel="preconnect" href="https://api.fontshare.com" crossorigin />
-    <link rel="stylesheet" href="https://api.fontshare.com/v2/css?f[]=clash-display@500,600,700&f[]=satoshi@400,500,700&display=swap" />
+    <!-- One family per request: asking for both in one URL makes Fontshare return other fonts instead of Satoshi. -->
+    <link rel="stylesheet" href="https://api.fontshare.com/v2/css?f[]=clash-display@500,600,700&display=swap" />
+    <link rel="stylesheet" href="https://api.fontshare.com/v2/css?f[]=satoshi@400,500,700&display=swap" />
   </head>
   <body>
     <div id="root"></div>
