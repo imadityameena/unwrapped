@@ -1,6 +1,6 @@
 import { num } from '../format'
 import { CARD_TYPE, cardToBlob } from '../share/cards'
-import { H, MESHES, THEMES, W, drawSummary, frame, loadFonts, paintGrain, type CardOptions, type Theme } from '../share/draw'
+import { H, MESHES, THEMES, W, drawSummary, frame, loadFonts, paintGrain, styleOf, type CardOptions, type Theme } from '../share/draw'
 import { platformsOf, sharedArtists, sourceName, totalMinutes } from './recap'
 import type { QuickRecap, QuickSource } from './types'
 
@@ -19,7 +19,9 @@ export async function renderQuickCard(r: QuickRecap, opts: CardOptions = {}): Pr
   const short = (s: QuickSource) => (s === 'spotify' ? sourceName(s) : 'YT Music')
 
   // Each app in its own colors: Spotify green, YouTube Music red.
-  const themeOf = (s: QuickSource): Theme => (s === 'spotify' ? THEMES.spotify : THEMES.youtube)
+  // A theme picked when sharing colors every panel the same way.
+  const picked = styleOf(opts.style)?.panel
+  const themeOf = (s: QuickSource): Theme => picked ?? (s === 'spotify' ? THEMES.spotify : THEMES.youtube)
   const lists: { label: string; items: string[]; theme: Theme }[] = []
   for (const [src, p] of platforms) {
     if (p.artists.length) lists.push({ label: both ? `${short(src)} artists` : 'Top artists', items: p.artists, theme: themeOf(src) })
@@ -27,10 +29,11 @@ export async function renderQuickCard(r: QuickRecap, opts: CardOptions = {}): Pr
   }
 
   const minutes = totalMinutes(r)
+  // Combined minutes take both apps' colors.
+  const minutesTheme: Theme | undefined = picked ?? (both ? { from: THEMES.spotify.from, to: THEMES.youtube.from, text: '#ffd9a8' } : platforms[0] && themeOf(platforms[0][0]))
   const genre = platforms.map(([, p]) => p.genre).find(Boolean)
   const stats = [
-    // Combined minutes take both apps' colors.
-    minutes > 0 && { label: both && platforms.every(([, p]) => p.minutes) ? 'Total minutes' : 'Minutes', value: num(minutes), theme: both ? { from: THEMES.spotify.from, to: THEMES.youtube.from, text: '#ffd9a8' } : platforms[0] && themeOf(platforms[0][0]) },
+    minutes > 0 && { label: both && platforms.every(([, p]) => p.minutes) ? 'Total minutes' : 'Minutes', value: num(minutes), theme: minutesTheme },
     genre && { label: 'Top genre', value: genre, theme: platforms.find(([, p]) => p.genre) && themeOf(platforms.find(([, p]) => p.genre)![0]) },
   ].filter((s): s is { label: string; value: string; theme: Theme | undefined } => Boolean(s))
 

@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { canShareFiles, download } from '../../lib/share/actions'
 import { shareUrl } from '../../lib/share/captions'
+import { CARD_STYLES, type CardStyleId } from '../../lib/share/draw'
 import { PLATFORMS, copyText, shareAnywhere, shareTo, type Platform } from '../../lib/share/platforms'
 
 export interface ShareOption {
@@ -10,7 +11,8 @@ export interface ShareOption {
   title: string
   /** Post text for this card (the site link is added when sharing). */
   text: string
-  make: () => Promise<File>
+  /** Draws the card, in a picked color theme if given. */
+  make: (style?: CardStyleId) => Promise<File>
 }
 
 interface Made {
@@ -34,30 +36,32 @@ function Panel({ options, initial, onClose }: { options: ShareOption[]; initial?
   const [pickedId, setPickedId] = useState(() => (options.some((o) => o.id === initial) ? initial! : options[0].id))
   const [made, setMade] = useState<Record<string, Made>>({})
   const [failed, setFailed] = useState<string | null>(null)
+  const [style, setStyle] = useState<CardStyleId>('original')
   const [note, setNote] = useState<string | null>(null)
   const urls = useRef<string[]>([])
   const dialog = useRef<HTMLDivElement>(null)
 
   const picked = options.find((o) => o.id === pickedId) ?? options[0]
-  const current = made[picked.id]
+  // Each card is drawn once per color theme, and kept.
+  const key = `${picked.id}:${style}`
+  const current = made[key]
 
-  // Draw the picked card once.
   useEffect(() => {
-    if (made[picked.id]) return
+    if (made[key]) return
     let cancelled = false
     picked
-      .make()
+      .make(style)
       .then((file) => {
         if (cancelled) return
         const url = URL.createObjectURL(file)
         urls.current.push(url)
-        setMade((m) => ({ ...m, [picked.id]: { file, url } }))
+        setMade((m) => ({ ...m, [key]: { file, url } }))
       })
-      .catch(() => !cancelled && setFailed(picked.id))
+      .catch(() => !cancelled && setFailed(key))
     return () => {
       cancelled = true
     }
-  }, [picked, made])
+  }, [picked, made, key, style])
 
   useEffect(() => {
     const list = urls.current
@@ -169,7 +173,7 @@ function Panel({ options, initial, onClose }: { options: ShareOption[]; initial?
           <div className="mx-auto aspect-[9/16] h-[34dvh] shrink-0 overflow-hidden rounded-2xl border border-white/10 bg-white/5 sm:h-[26rem]">
             {current ? (
               <img src={current.url} alt={`${picked.title} card`} className="size-full object-cover" />
-            ) : failed === picked.id ? (
+            ) : failed === key ? (
               <p className="grid size-full place-items-center p-4 text-center text-sm text-mute">Couldn’t draw this card.</p>
             ) : (
               <div className="size-full animate-pulse bg-white/5" aria-label="Drawing card…" />
@@ -177,6 +181,25 @@ function Panel({ options, initial, onClose }: { options: ShareOption[]; initial?
           </div>
 
           <div className="min-w-0 flex-1">
+            <p className="eyebrow">pick your colors</p>
+            <div role="radiogroup" aria-label="Card colors" className="-mx-1 mb-5 mt-2 flex flex-wrap gap-2 px-1">
+              {CARD_STYLES.map((s) => (
+                <button
+                  key={s.id}
+                  type="button"
+                  role="radio"
+                  aria-checked={style === s.id}
+                  aria-label={s.name}
+                  title={s.name}
+                  onClick={() => {
+                    setStyle(s.id)
+                    setNote(null)
+                  }}
+                  className={`size-9 rounded-full border-2 transition hover:scale-110 ${style === s.id ? 'scale-110 border-paper shadow-[0_0_0_3px_rgb(255_255_255/0.15)]' : 'border-white/20'}`}
+                  style={{ background: s.swatch }}
+                />
+              ))}
+            </div>
             <ul className="grid grid-cols-4 gap-x-2 gap-y-4">
               {PLATFORMS.map((p) => (
                 <li key={p.id}>

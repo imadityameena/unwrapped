@@ -11,12 +11,12 @@ export function cardOptions(i: Insights, demo: boolean): ShareOption[] {
     id: c.id,
     title: c.title,
     text: captionFor(c.id, i),
-    make: async () => new File([await cardToBlob(await renderCard(c.id, i, { demo, host: location.host }))], cardFileName(c.id, i.year), { type: CARD_TYPE }),
+    make: async (style) => new File([await cardToBlob(await renderCard(c.id, i, { demo, host: location.host, style }))], cardFileName(c.id, i.year), { type: CARD_TYPE }),
   }))
 }
 
 export function quickOptions(r: QuickRecap): ShareOption[] {
-  return [{ id: 'quick', title: 'Your recap', text: quickCaption(r), make: () => renderQuickCard(r, { host: location.host }) }]
+  return [{ id: 'quick', title: 'Your recap', text: quickCaption(r), make: (style) => renderQuickCard(r, { host: location.host, style }) }]
 }
 
 /** The card that best matches each story slide. Slides without their own card share the summary. */

@@ -8,6 +8,7 @@ import type { Insights } from '../lib/insights/types'
 import { CARD_TYPE, availableCards, cardFileName, cardToBlob, renderCard, type CardDef } from '../lib/share/cards'
 import { canShareFiles, download, share } from '../lib/share/actions'
 import { captionFor } from '../lib/share/captions'
+import type { CardStyleId } from '../lib/share/draw'
 import { useDatasetStore } from '../store/datasetStore'
 
 interface Made {
@@ -79,9 +80,22 @@ function CardGrid({ insights, demo }: { insights: Insights; demo: boolean }) {
     () =>
       cards.flatMap((c) => {
         const m = made[c.id]
-        return m ? [{ id: c.id, title: c.title, text: captionFor(c.id, insights), make: async () => m.file }] : []
+        return m
+          ? [
+              {
+                id: c.id,
+                title: c.title,
+                text: captionFor(c.id, insights),
+                // The card already on the page, or drawn again in a picked color theme.
+                make: async (style?: CardStyleId) =>
+                  !style || style === 'original'
+                    ? m.file
+                    : new File([await cardToBlob(await renderCard(c.id, insights, { demo, host: location.host, style }))], cardFileName(c.id, insights.year), { type: CARD_TYPE }),
+              },
+            ]
+          : []
       }),
-    [cards, made, insights],
+    [cards, made, insights, demo],
   )
 
   useEffect(() => {

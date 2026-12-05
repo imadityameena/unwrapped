@@ -53,6 +53,8 @@ export const MESHES = {
   spotify: { base: '#0b1510', layers: [[0, 0, 1.1, 0.75, '#1ed76073', 0.65], [1, 1, 1, 0.8, '#0e8a4f59', 0.6], [1, 0.1, 0.7, 0.5, '#b9a7ff33', 0.6]] },
   youtube: { base: '#16090b', layers: [[1, 0, 1.1, 0.75, '#ff003373', 0.65], [0, 1, 1, 0.8, '#b3001e59', 0.6], [0, 0.15, 0.7, 0.5, '#ff7ac633', 0.6]] },
   duo: { base: '#0f0c14', layers: [[0, 0, 1.05, 0.62, '#1ed7606b', 0.65], [1, 1, 1.05, 0.7, '#ff00336b', 0.65], [1, 0.25, 0.65, 0.45, '#b9a7ff40', 0.6]] },
+  candy: { base: '#ffb3d9', layers: [[0, 0, 1.1, 0.8, '#fff0f7', 0.55], [1, 0.3, 0.9, 0.8, '#c9b8ff', 0.6], [0.3, 1, 1.2, 0.9, '#ff7ac6', 0.65]] },
+  gold: { base: '#15110a', layers: [[1, 0, 1.05, 0.7, '#ffd84d6b', 0.65], [0, 1, 1, 0.8, '#ff9f4359', 0.6], [0, 0.2, 0.7, 0.5, '#fff1c233', 0.6]] },
   ember: { base: '#1c0f16', layers: [[1, 0, 1, 0.7, '#ff6b6b80', 0.6], [0, 1, 0.9, 0.7, '#ffb38a4d', 0.6]] },
 } satisfies Record<string, Mesh>
 
@@ -151,9 +153,11 @@ export function wrap(ctx: CanvasRenderingContext2D, text: string, width: number,
 }
 
 /** Mint → sky → lilac → rose → peach across a span, for gradient text. */
-export function signature(ctx: CanvasRenderingContext2D, x: number, width: number): CanvasGradient {
+export function signature(ctx: CanvasRenderingContext2D, x: number, width: number, onLight = false): CanvasGradient {
   const g = ctx.createLinearGradient(x, 0, x + width, 0)
-  ;[COLORS.music, COLORS.sky, COLORS.lilac, COLORS.rose, COLORS.peach].forEach((c, i) => g.addColorStop(i / 4, c))
+  // On a light background the pastel gradient fades away, so a deeper one is used.
+  const stops = onLight ? ['#0e8a63', '#2563eb', '#6d3bf0', '#c2187a', '#d9480f'] : [COLORS.music, COLORS.sky, COLORS.lilac, COLORS.rose, COLORS.peach]
+  stops.forEach((c, i) => g.addColorStop(i / 4, c))
   return g
 }
 
@@ -183,6 +187,8 @@ export interface CardOptions {
   demo?: boolean
   /** Shown in the footer, e.g. "unwrapped.vercel.app". */
   host?: string
+  /** A color theme picked when sharing; 'original' (or none) keeps each card's own design. */
+  style?: CardStyleId
 }
 
 export type Ctx = CanvasRenderingContext2D
@@ -201,6 +207,12 @@ export const CONTENT_BOTTOM = SAFE_BOTTOM - 130
 
 /** Background, plus the footer: wordmark, year pill, site address. Returns the text color. */
 export function frame(ctx: Ctx, mesh: Mesh, ink: boolean, year: number, opts: CardOptions): string {
+  // A theme picked when sharing replaces the card's own background and text color.
+  const style = styleOf(opts.style)
+  if (style) {
+    mesh = style.mesh!
+    ink = !!style.ink
+  }
   paintMesh(ctx, mesh)
   const fg = ink ? COLORS.ink : COLORS.paper
   ctx.fillStyle = fg
@@ -267,6 +279,37 @@ export const THEMES = {
   youtube: { from: '#ff0033', to: '#ff5a5f', text: '#ff9aa6' },
 } satisfies Record<string, Theme>
 
+/* ---------- Color themes picked when sharing ---------- */
+
+export type CardStyleId = 'original' | 'midnight' | 'sunset' | 'ocean' | 'orchid' | 'mint' | 'ember' | 'candy' | 'gold'
+
+export interface CardStyle {
+  id: CardStyleId
+  name: string
+  /** What the picker shows: a CSS background. */
+  swatch: string
+  mesh?: Mesh
+  /** Dark text on a light background. */
+  ink?: boolean
+  /** Panel colors for cards that have them. */
+  panel?: Theme
+}
+
+export const CARD_STYLES: CardStyle[] = [
+  { id: 'original', name: 'Original', swatch: 'conic-gradient(from 200deg, #1ed760, #7cc8ff, #b9a7ff, #ff7ac6, #ff0033, #1ed760)' },
+  { id: 'midnight', name: 'Midnight', swatch: 'linear-gradient(135deg, #3a3160, #161325 60%, #1f4a3c)', mesh: MESHES.night, panel: { from: '#b9a7ff', to: '#5ef2b8', text: '#d9d0ff' } },
+  { id: 'sunset', name: 'Sunset', swatch: 'linear-gradient(135deg, #ffd1a8, #ff6b8a 50%, #6d3bf0)', mesh: MESHES.sunset, ink: true, panel: { from: '#6d3bf0', to: '#ff7ac6', text: '#3b1580' } },
+  { id: 'ocean', name: 'Ocean', swatch: 'linear-gradient(135deg, #7cc8ff, #3b4fd1 55%, #1b2a6b)', mesh: MESHES.ocean, panel: { from: '#7cc8ff', to: '#8b5cf6', text: '#cfe9ff' } },
+  { id: 'orchid', name: 'Orchid', swatch: 'linear-gradient(135deg, #ffb0e0, #9b4dd8 55%, #4b1d8f)', mesh: MESHES.orchid, panel: { from: '#ffb0e0', to: '#b9a7ff', text: '#ffe0f3' } },
+  { id: 'mint', name: 'Mint', swatch: 'linear-gradient(135deg, #b6ffe0, #2fd99a 55%, #0e8a63)', mesh: MESHES.music, ink: true, panel: { from: '#0e8a63', to: '#7cc8ff', text: '#064d37' } },
+  { id: 'ember', name: 'Ember', swatch: 'linear-gradient(135deg, #ff6b6b, #1c0f16 60%, #ffb38a)', mesh: MESHES.ember, panel: { from: '#ff6b6b', to: '#ffb38a', text: '#ffc2b0' } },
+  { id: 'candy', name: 'Candy', swatch: 'linear-gradient(135deg, #fff0f7, #ffb3d9 50%, #c9b8ff)', mesh: MESHES.candy, ink: true, panel: { from: '#d6249f', to: '#8b5cf6', text: '#7a0f5a' } },
+  { id: 'gold', name: 'Gold', swatch: 'linear-gradient(135deg, #ffd84d, #15110a 60%, #ff9f43)', mesh: MESHES.gold, panel: { from: '#ffd84d', to: '#ff9f43', text: '#ffe9a3' } },
+]
+
+export const styleOf = (id?: CardStyleId) => CARD_STYLES.find((s) => s.id === id && s.mesh)
+
+
 /** A glassy panel washed with an app's colors: gradient fill, glowing gradient rim, a lit top edge. */
 export function themedPanel(ctx: Ctx, x: number, y: number, w: number, h: number, t: Theme) {
   ctx.save()
@@ -331,7 +374,7 @@ export function drawSummary(ctx: Ctx, fg: string, s: SummarySpec) {
   setFont(ctx, 700, 150, FONT.display, -4)
   ctx.fillText(`My ${s.year}`, PAD, 390)
   setFont(ctx, 400, 120, FONT.script)
-  ctx.fillStyle = signature(ctx, PAD, 520)
+  ctx.fillStyle = signature(ctx, PAD, 520, fg === COLORS.ink)
   ctx.fillText('unwrapped.', PAD + 6, 505)
 
   const gap = 24
@@ -395,11 +438,11 @@ export function drawSummary(ctx: Ctx, fg: string, s: SummarySpec) {
     if (t) {
       // The name in the app's own colors.
       const g = ctx.createLinearGradient(PAD + 40, 0, PAD + 40 + ctx.measureText(s.highlight.text).width, 0)
-      g.addColorStop(0, '#fff4e6')
+      g.addColorStop(0, fg === COLORS.ink ? COLORS.ink : '#fff4e6')
       g.addColorStop(0.5, t.text)
       g.addColorStop(1, t.from)
       ctx.fillStyle = g
-    } else ctx.fillStyle = signature(ctx, PAD + 40, CONTENT - 80)
+    } else ctx.fillStyle = signature(ctx, PAD + 40, CONTENT - 80, fg === COLORS.ink)
     ctx.fillText(ellipsize(ctx, s.highlight.text, CONTENT - 80), PAD + 40, y + 168)
   }
 }

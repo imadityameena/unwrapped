@@ -111,7 +111,7 @@ function Result({ me, them }: { me: Snapshot; them: Snapshot }) {
         id: 'match',
         title: 'Our match',
         text: `${them.name ? `${them.name} and I are` : 'We’re'} a ${m.score}% music match: ${m.verdict.toLowerCase()} 🎧 Compare yours`,
-        make: () => renderCompareCard(me, them, m, { host: location.host }),
+        make: (style) => renderCompareCard(me, them, m, { host: location.host, style }),
       },
     ],
     [me, them, m],
