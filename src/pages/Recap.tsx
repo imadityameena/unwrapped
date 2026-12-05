@@ -1,5 +1,6 @@
 import { useMemo, useState, type ReactNode } from 'react'
 import { Link, Navigate, useNavigate, useSearchParams } from 'react-router-dom'
+import { InviteButton } from '../components/compare/InviteButton'
 import { ShareSheet } from '../components/share/ShareSheet'
 import { Button, LinkButton } from '../components/ui/Button'
 import { Heatmap, MonthBars } from '../components/ui/Charts'
@@ -9,6 +10,7 @@ import { Tile, TileLabel } from '../components/ui/Tile'
 import { computeInsights } from '../lib/insights/compute'
 import type { Insights, RankItem } from '../lib/insights/types'
 import { WEEKDAYS, compareDuration, dayLabel, hourLabel, hours, minutes, num, pct } from '../lib/format'
+import { fromInsights, pendingInvite } from '../lib/compare/snapshot'
 import { cardOptions } from '../lib/share/options'
 import { useDatasetStore } from '../store/datasetStore'
 import { useUploadStore } from '../store/uploadStore'
@@ -72,6 +74,7 @@ export default function Recap() {
             </svg>
             Share
           </Button>
+          {!dataset.demo && <InviteButton snapshot={fromInsights(insights)} />}
           {dataset.years.length > 1 && (
             <div className="flex flex-wrap gap-2" role="tablist" aria-label="Year">
               {dataset.years.map((y) => (
@@ -92,6 +95,7 @@ export default function Recap() {
         </div>
       </Reveal>
 
+      {!dataset.demo && <MatchBanner />}
       <RecapGrid i={insights} />
       <ShareSheet open={sharing} options={shareOptions} initial="summary" onClose={() => setSharing(false)} />
 
@@ -121,6 +125,21 @@ export default function Recap() {
         </div>
       </Reveal>
     </div>
+  )
+}
+
+/** Came here from a friend's invite: the match is one tap away. */
+function MatchBanner() {
+  const invite = pendingInvite()
+  if (!invite) return null
+  return (
+    <Link to="/compare" className="glass gradient-border mt-8 flex items-center justify-between gap-4 rounded-2xl px-5 py-4 transition hover:bg-white/10">
+      <span>
+        <span className="font-script text-2xl text-gradient">Your match is ready.</span>{' '}
+        <span className="text-mute">See how you compare with {invite.name ?? 'your friend'}.</span>
+      </span>
+      <span className="font-display font-semibold">→</span>
+    </Link>
   )
 }
 

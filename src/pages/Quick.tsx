@@ -1,11 +1,13 @@
 import { useEffect, useRef, useState, type DragEvent } from 'react'
 import { useNavigate } from 'react-router-dom'
+import { InviteButton } from '../components/compare/InviteButton'
 import { ShareSheet } from '../components/share/ShareSheet'
 import { Button } from '../components/ui/Button'
 import { Reveal } from '../components/ui/Reveal'
 import { createReader, UnreadableImageError, type Reader } from '../lib/quick/ocr'
 import { buildRecap, platformsOf } from '../lib/quick/recap'
 import { SOURCE_NAMES, emptyPlatform, hasContent, type QuickPlatform, type QuickRecap, type QuickSong, type QuickSource, type ScreenshotReading } from '../lib/quick/types'
+import { fromQuick, pendingInvite } from '../lib/compare/snapshot'
 import { quickOptions } from '../lib/share/options'
 import { useQuickStore } from '../store/quickStore'
 
@@ -55,6 +57,7 @@ export default function Quick() {
   const [error, setError] = useState<string | null>(null)
   const [notice, setNotice] = useState<string | null>(null)
   const [sharing, setSharing] = useState(false)
+  const [invite] = useState(pendingInvite)
   /** The OCR engine. Starts loading as soon as a screenshot is added, so reading can begin at once. */
   const loading = useRef<Promise<Reader> | null>(null)
   const reader = useRef<Reader | null>(null)
@@ -197,6 +200,22 @@ export default function Quick() {
       {step.name === 'review' && (
         <div className="mt-10">
           {notice && <p className="mb-6 font-script text-2xl text-gradient">{notice}</p>}
+          {invite && ready && (
+            <button
+              type="button"
+              onClick={() => {
+                setRecap(clean)
+                navigate('/compare')
+              }}
+              className="glass gradient-border mb-8 flex w-full items-center justify-between gap-4 rounded-2xl px-5 py-4 text-left transition hover:bg-white/10"
+            >
+              <span>
+                <span className="font-script text-2xl text-gradient">Your match is ready.</span>{' '}
+                <span className="text-mute">See how you compare with {invite.name ?? 'your friend'}.</span>
+              </span>
+              <span className="font-display font-semibold">→</span>
+            </button>
+          )}
 
           {shots.length > 0 && (
             <div className="mb-8 flex gap-3 overflow-x-auto pb-2">
@@ -233,6 +252,7 @@ export default function Quick() {
             <Button variant="ghost" disabled={!ready} onClick={() => setSharing(true)}>
               Share
             </Button>
+            {ready && <InviteButton snapshot={fromQuick(clean)} />}
             <Button variant="ghost" onClick={startOver}>
               Start over
             </Button>

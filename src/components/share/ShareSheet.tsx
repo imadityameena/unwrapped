@@ -81,10 +81,10 @@ function Panel({ options, initial, onClose }: { options: ShareOption[]; initial?
     }
   }, [onClose])
 
-  const content = () => current && { file: current.file, text: picked.text, url: shareUrl() }
+  const content = (app?: string) => current && { file: current.file, text: picked.text, url: shareUrl(app) }
 
   const onPlatform = async (p: Platform) => {
-    const c = content()
+    const c = content(p.id)
     if (!c) return
     if (canShareFiles) setNote(p.hint.phone)
     const outcome = await shareTo(p, c)
@@ -94,7 +94,7 @@ function Panel({ options, initial, onClose }: { options: ShareOption[]; initial?
   }
 
   const onMore = async () => {
-    const c = content()
+    const c = content('more')
     if (c && (await shareAnywhere(c)) === 'saved') setNote('Image saved.')
   }
 

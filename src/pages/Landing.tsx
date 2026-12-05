@@ -1,7 +1,7 @@
 import { motion } from 'motion/react'
 import type { ReactNode } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
-import { LinkButton, Button } from '../components/ui/Button'
+import { LinkButton } from '../components/ui/Button'
 import { Marquee, Sparkle, SpinningSticker, Squiggle } from '../components/ui/Decor'
 import { Reveal } from '../components/ui/Reveal'
 import { Tile } from '../components/ui/Tile'
@@ -48,9 +48,9 @@ const MARQUEE = [
 const TILT = ['-rotate-[1.5deg]', 'rotate-[1deg] sm:translate-y-6', '-rotate-[0.75deg]']
 
 const STEPS = [
-  { n: '01', title: 'Request your data', body: 'Ask Spotify and Google for your history. We show you exactly where to click.' },
-  { n: '02', title: 'Drop the zips here', body: 'Upload them as-is. Everything is read inside your browser.' },
-  { n: '03', title: 'Watch your story', body: 'One combined recap of what you played and watched, plus cards to share.' },
+  { n: '01', title: 'Grab your Wrapped', body: 'Screenshot your Spotify Wrapped or YouTube Music Recap. For the full story, request your data export too.' },
+  { n: '02', title: 'Drop them here', body: 'Screenshots or zips, read inside your browser. Nothing is uploaded.' },
+  { n: '03', title: 'Share & compare', body: 'Watch your story, post it to your Instagram story, and see how your taste matches your friends’.' },
 ]
 
 export default function Landing() {
@@ -62,7 +62,7 @@ export default function Landing() {
         <div>
           <span className="glass inline-flex items-center gap-2 rounded-full px-3.5 py-1.5 text-xs font-medium text-paper/90">
             <span className="h-1.5 w-1.5 rounded-full bg-music shadow-[0_0_10px] shadow-music" />
-            Spotify + YouTube, finally together
+            Wrapped season ✦ Spotify + YouTube, together
           </span>
           <h1 className="relative mt-7 font-display text-[clamp(2.9rem,7.2vw,5.4rem)] font-semibold leading-[0.95] tracking-tight">
             Your whole year,
@@ -75,28 +75,33 @@ export default function Landing() {
             </span>
           </h1>
           <p className="mt-6 max-w-md text-lg text-mute">
-            Every song. Every video. One recap. See what you played, what you watched, and what that says about you.
+            Got your Spotify Wrapped or YouTube Music Recap? Drop in the screenshots and get one combined story in about a minute.
           </p>
           <div className="mt-9 flex flex-wrap gap-3">
-            <LinkButton to="/upload">
-              Get started <span className="transition-transform duration-300 group-hover:translate-x-1">→</span>
+            <LinkButton to="/quick">
+              Start with screenshots <span className="transition-transform duration-300 group-hover:translate-x-1">→</span>
             </LinkButton>
-            <Button
-              variant="ghost"
+            <LinkButton variant="ghost" to="/upload">
+              I have my data export
+            </LinkButton>
+          </div>
+          <p className="mt-5 text-sm text-mute">
+            New:{' '}
+            <Link to="/compare" className="text-paper underline decoration-lilac underline-offset-4">
+              compare your music taste with a friend
+            </Link>
+            . Or{' '}
+            <button
+              type="button"
               onClick={() => {
                 loadDemo()
                 navigate('/recap')
               }}
+              className="text-paper underline decoration-lilac underline-offset-4"
             >
-              Try with sample data
-            </Button>
-          </div>
-          <p className="mt-5 text-sm text-mute">
-            Export not here yet?{' '}
-            <Link to="/quick" className="text-paper underline decoration-lilac underline-offset-4">
-              Use your Wrapped screenshots
-            </Link>{' '}
-            for a quick recap.
+              try it with sample data
+            </button>
+            .
           </p>
           <p className="mt-5 flex items-center gap-2 text-sm text-mute">
             <span className="relative flex h-2 w-2">

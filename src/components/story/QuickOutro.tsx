@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom'
 import { num } from '../../lib/format'
 import { platformsOf, totalMinutes } from '../../lib/quick/recap'
 import type { QuickRecap } from '../../lib/quick/types'
+import { pendingInvite } from '../../lib/compare/snapshot'
 import { Frame, Script, Sparkles } from './blocks'
 import { pop, rise } from './motion'
 
@@ -11,6 +12,7 @@ export function QuickOutro({ r, restart, share }: { r: QuickRecap; restart: () =
   const minutes = totalMinutes(r)
   const top = platformsOf(r).find(([, p]) => p.artists.length)?.[1].artists[0]
   const genre = platformsOf(r).find(([, p]) => p.genre)?.[1].genre
+  const invite = pendingInvite()
   const stats = [
     minutes > 0 && { label: 'minutes', value: num(minutes) },
     top && { label: 'top artist', value: top },
@@ -36,6 +38,14 @@ export function QuickOutro({ r, restart, share }: { r: QuickRecap; restart: () =
         ))}
       </div>
       <motion.div variants={rise} className="mt-[7cqw] flex flex-col gap-[2.5cqw]">
+        {invite && (
+          <Link
+            to="/compare"
+            className="rounded-full bg-paper px-6 py-[3.6cqw] text-center font-display text-[4.4cqw] font-semibold text-ink transition active:scale-[0.97]"
+          >
+            See your match with {invite.name ?? 'your friend'} →
+          </Link>
+        )}
         <button
           type="button"
           disabled={!share}

@@ -43,5 +43,8 @@ export function quickCaption(r: QuickRecap): string {
   return bits.length ? `My ${r.year}, unwrapped ✨ ${bits.join(', ')}.` : `My ${r.year}, unwrapped ✨`
 }
 
-/** The link shared with every post: the home page, so friends can make their own. Never carries any data. */
-export const shareUrl = () => location.origin
+/**
+ * The link shared with every post: the home page, so friends can make their own.
+ * The tag only says which app it was shared to (shown in Vercel Analytics), never anything about the person.
+ */
+export const shareUrl = (app?: string) => (app ? `${location.origin}/?utm_source=${app}&utm_medium=share` : location.origin)

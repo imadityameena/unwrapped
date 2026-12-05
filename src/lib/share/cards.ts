@@ -219,6 +219,10 @@ function summaryCard(ctx: Ctx, i: Insights, opts: CardOptions) {
   drawSummary(ctx, fg, { year: i.year, lists, stats, highlight: personality ? { label: 'My personality', text: personality.name } : undefined })
 }
 
+/** A little personality in the script line, scaled to how hard they went. */
+const songLine = (s?: RankItem) => (!s ? 'stuck in my head' : s.plays >= 300 ? 'we need to talk' : s.plays >= 120 ? 'on loop. no notes.' : 'stuck in my head')
+const artistLine = (a?: RankItem) => (!a ? 'on heavy rotation' : a.ms >= 100 * 3_600_000 ? 'basically my roommate' : a.ms >= 40 * 3_600_000 ? 'my whole personality' : 'on heavy rotation')
+
 const DRAW: Record<CardId, (ctx: Ctx, i: Insights, opts: CardOptions) => void> = {
   summary: summaryCard,
   personality: personalityCard,
@@ -227,7 +231,7 @@ const DRAW: Record<CardId, (ctx: Ctx, i: Insights, opts: CardOptions) => void> =
       mesh: MESHES.sunset,
       ink: true,
       kicker: `my top artists of ${i.year}`,
-      script: 'on heavy rotation',
+      script: artistLine(i.music.topArtists[0]),
       items: i.music.topArtists,
       stat: (a) => `${num(a.plays)} plays · ${hours(a.ms)} hours`,
       meta: (a) => `${hours(a.ms)} HRS`,
@@ -237,7 +241,7 @@ const DRAW: Record<CardId, (ctx: Ctx, i: Insights, opts: CardOptions) => void> =
       mesh: MESHES.ocean,
       ink: false,
       kicker: `my top songs of ${i.year}`,
-      script: 'stuck in my head',
+      script: songLine(i.music.topSongs[0]),
       items: i.music.topSongs,
       stat: (s) => `${s.sub ? `${s.sub} · ` : ''}${num(s.plays)} plays`,
       meta: (s) => `${num(s.plays)}×`,
@@ -247,7 +251,7 @@ const DRAW: Record<CardId, (ctx: Ctx, i: Insights, opts: CardOptions) => void> =
       mesh: MESHES.ember,
       ink: false,
       kicker: `my top creators of ${i.year}`,
-      script: 'my daily dose',
+      script: i.video.topCreators[0]?.plays >= 300 ? 'basically family now' : 'my daily dose',
       items: i.video.topCreators,
       stat: (c) => `${num(c.plays)} videos watched`,
       meta: (c) => `${num(c.plays)} VIDEOS`,

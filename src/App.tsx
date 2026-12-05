@@ -17,6 +17,7 @@ const QuickStory = lazy(() => import('./pages/QuickStory'))
 const Guide = lazy(() => import('./pages/Guide'))
 const Faq = lazy(() => import('./pages/Faq'))
 const Privacy = lazy(() => import('./pages/Privacy'))
+const Compare = lazy(() => import('./pages/Compare'))
 
 /** Pages people usually open next. Fetched while the browser is idle so navigating feels instant. */
 const PREFETCH = [
@@ -52,6 +53,7 @@ const TITLES: Record<string, string> = {
   '/guide': 'Get your data · Unwrapped',
   '/faq': 'FAQ · Unwrapped',
   '/privacy': 'Privacy · Unwrapped',
+  '/compare': 'Music match · Unwrapped',
 }
 
 function NotFound() {
@@ -108,6 +110,7 @@ export default function App() {
           <Route path="guide" element={<Guide />} />
           <Route path="faq" element={<Faq />} />
           <Route path="privacy" element={<Privacy />} />
+          <Route path="compare" element={<Compare />} />
           <Route path="*" element={<NotFound />} />
         </Route>
       </Routes>

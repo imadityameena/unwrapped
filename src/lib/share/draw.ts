@@ -216,9 +216,9 @@ export function frame(ctx: Ctx, mesh: Mesh, ink: boolean, year: number, opts: Ca
   ctx.fillText(label, W - PAD - pw + 26, base - 4)
 
   // The site address, so viewers can make their own. Lower case, the way a link is typed.
-  setFont(ctx, 500, 28, FONT.mono, 1)
+  setFont(ctx, 500, opts.demo ? 25 : 28, FONT.mono, opts.demo ? 0 : 1)
   ctx.globalAlpha = 0.8
-  ctx.fillText(ellipsize(ctx, opts.host ?? 'unwrapped', W - PAD * 2 - (opts.demo ? 260 : 0)), PAD, SAFE_BOTTOM)
+  ctx.fillText(ellipsize(ctx, `make yours → ${opts.host ?? 'unwrapped'}`, W - PAD * 2 - (opts.demo ? 260 : 0)), PAD, SAFE_BOTTOM)
   if (opts.demo) {
     setFont(ctx, 500, 22, FONT.mono, 4)
     ctx.textAlign = 'right'
