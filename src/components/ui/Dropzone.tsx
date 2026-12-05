@@ -87,9 +87,9 @@ export function Dropzone({ platform, title, hint, status, files, notices, onFile
           </span>
         </div>
         <p className="relative mt-8 font-display text-lg">
-          {over ? 'Drop it.' : 'Drop the .zip here, or tap to choose'}
+          {over ? 'Drop it.' : 'Drop your file here, or tap to choose'}
         </p>
-        <p className="relative mt-1 text-xs text-mute">Upload the zip as-is. Loose .json files work too.</p>
+        <p className="relative mt-1 text-xs text-mute">Add the file just as you downloaded it, no need to unzip.</p>
         <input
           ref={input}
           type="file"

@@ -10,7 +10,7 @@ const STEPS: { step: PipelineStep; label: string }[] = [
   { step: 'read', label: 'Reading your files' },
   { step: 'clean', label: 'Cleaning up your history' },
   { step: 'enrich', label: 'Looking up video lengths' },
-  { step: 'save', label: 'Saving in your browser' },
+  { step: 'save', label: 'Saving your recap' },
 ]
 
 const fmt = new Intl.NumberFormat()
@@ -102,7 +102,7 @@ function Summary({ dataset, onStartOver }: { dataset: Dataset; onStartOver: () =
         </h1>
         <p className="mt-4 max-w-xl text-mute">
           These files are the right kind of export, but they don't contain any plays or videos. If your YouTube watch history was turned off, Takeout has nothing to
-          export. For Spotify, check that you uploaded the streaming history zip, not just your account details.
+          export. For Spotify, check that you added your listening history file, not just your account details.
         </p>
         <div className="mt-8 flex flex-wrap gap-3">
           <Button onClick={onStartOver}>Try other files</Button>

@@ -96,7 +96,7 @@ function Invited({ them }: { them: Snapshot }) {
           Upload full history
         </LinkButton>
       </div>
-      <p className="mt-5 text-sm text-mute">Everything runs in your browser. Nothing is uploaded.</p>
+      <p className="mt-5 text-sm text-mute">100% private. Your screenshots never leave your phone.</p>
     </Reveal>
   )
 }

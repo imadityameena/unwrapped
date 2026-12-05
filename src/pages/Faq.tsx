@@ -14,8 +14,8 @@ const QUESTIONS: { q: string; a: ReactNode }[] = [
     q: 'Why upload files instead of logging in?',
     a: (
       <>
-        Spotify's and YouTube's APIs can't give a full year: Spotify only shares your top items and last 50 plays, and YouTube has no watch-history API at all. Your
-        official data exports have everything, and you stay in control of them.
+        Spotify and YouTube don't let other apps see your whole year: Spotify only shares your top picks and last 50 plays, and YouTube shares none of your
+        history. The files you download from them have everything, and you stay in control of them.
       </>
     ),
   },
@@ -23,8 +23,8 @@ const QUESTIONS: { q: string; a: ReactNode }[] = [
     q: 'Is my data really private?',
     a: (
       <>
-        Yes. Your files are opened and analysed inside this browser tab and never uploaded. The only thing that can leave your device is a list of YouTube video IDs,
-        to look up video lengths. <A to="/privacy">Read the details</A>.
+        Yes. Your files stay on your phone or computer and are never sent to us. The only thing ever looked up is how long your YouTube videos are, using just
+        the videos' codes, nothing about you. <A to="/privacy">Read the details</A>.
       </>
     ),
   },
@@ -33,7 +33,7 @@ const QUESTIONS: { q: string; a: ReactNode }[] = [
     a: (
       <>
         For Spotify, the <b>my_spotify_data.zip</b> from Account privacy (Extended streaming history gives the best results). For YouTube, the <b>Google Takeout</b>{' '}
-        zip with your watch history in JSON format. Upload the zips as they are. <A to="/guide">Step-by-step guide</A>.
+        zip with your watch history in JSON format. Add the files just as you downloaded them. <A to="/guide">Step-by-step guide</A>.
       </>
     ),
   },
@@ -93,7 +93,7 @@ const QUESTIONS: { q: string; a: ReactNode }[] = [
     q: 'Quick Mode read my screenshot wrong.',
     a: (
       <>
-        Text recognition isn't perfect, especially with stylised fonts. Everything it reads is shown in a form you can edit before the recap plays. Full-screen,
+        Reading screenshots isn't perfect, especially with fancy fonts. Everything it reads is shown in a form you can edit before the recap plays. Full-screen,
         uncropped screenshots read best.
       </>
     ),

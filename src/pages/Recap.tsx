@@ -105,7 +105,7 @@ export default function Recap() {
             <p className="font-display text-2xl font-semibold">
               Ready to <span className="font-script font-normal text-gradient">post it?</span>
             </p>
-            <p className="mt-1 text-sm text-mute">Straight to your Instagram story, WhatsApp status, X and more. Made on your device.</p>
+            <p className="mt-1 text-sm text-mute">Straight to your Instagram story, WhatsApp status, X and more.</p>
           </div>
           <div className="flex flex-wrap gap-3">
             <Button onClick={() => setSharing(true)}>Share now</Button>

@@ -9,24 +9,24 @@ const link = 'text-paper underline decoration-lilac underline-offset-4'
 
 const POINTS = [
   {
-    title: 'Your files stay on your device',
-    body: 'Your Spotify and YouTube exports are opened and analysed inside this browser tab. They are never uploaded to a server, and we never store or log them.',
+    title: 'Your files stay with you',
+    body: 'Your Spotify and YouTube files are opened right on your phone or computer. They are never sent to us, and we never keep or look at them.',
   },
   {
-    title: 'What leaves your device',
-    body: 'To estimate how long you watched, we may look up video lengths with the YouTube Data API. Only the video IDs are sent for this. Nothing else about you is sent, and nothing is linked to your Google account.',
+    title: 'The one thing we look up',
+    body: 'To work out how long you watched, we may ask YouTube how long each video is. Only the videos’ codes are sent for this. Nothing about you is sent, and nothing is linked to your Google account.',
   },
   {
     title: 'Quick Mode screenshots',
-    body: 'Screenshots are read on your device with Tesseract, an open-source text reader. The first time, your browser downloads the reader (about 5 MB) from the jsDelivr CDN. Your screenshots are never uploaded or saved, and you can check and edit everything it reads.',
+    body: 'Screenshots are read right on your phone or computer by a free, open-source text reader. The first time, the reader itself is downloaded (it’s a few megabytes). Your screenshots are never sent anywhere or saved, and you can check and fix everything it reads.',
   },
   {
-    title: 'Saved only in your browser',
-    body: 'Your results can be saved in your browser so you can come back without uploading again. You can delete them at any time.',
+    title: 'Saved only on your phone or computer',
+    body: 'Your results can be kept on your phone or computer so you can come back to them later. You can delete them at any time.',
   },
   {
     title: 'No accounts, no tracking',
-    body: 'There is no sign-in. We use Vercel Web Analytics to count page visits. It uses no cookies and collects no personal data.',
+    body: 'There is no sign-up. We only count how many people visit, with no cookies and nothing personal.',
   },
   {
     title: 'Not affiliated',
@@ -62,25 +62,25 @@ export default function Privacy() {
         ))}
 
         <section className="glass rounded-card p-6">
-          <h2 className="font-display text-xl font-semibold">YouTube API Services</h2>
+          <h2 className="font-display text-xl font-semibold">About YouTube video lengths</h2>
           <p className="mt-2 text-mute">
-            Video lengths come from YouTube API Services. By using Unwrapped with YouTube data you agree to the{' '}
+            Video lengths come from YouTube (YouTube API Services). By using Unwrapped with your YouTube history you agree to the{' '}
             <a href={YOUTUBE_TERMS_URL} target="_blank" rel="noreferrer" className={link}>
               YouTube Terms of Service
             </a>
-            , and Google's handling of those lookups is covered by the{' '}
+            , and those look-ups are covered by the{' '}
             <a href={GOOGLE_PRIVACY_URL} target="_blank" rel="noreferrer" className={link}>
               Google Privacy Policy
             </a>
-            . Looked-up lengths are cached only in your browser and deleted with the rest of your data.
+            . The lengths are kept only on your phone or computer and deleted with the rest of your data.
           </p>
         </section>
 
         <section className="glass gradient-border rounded-card p-6">
           <h2 className="font-display text-xl font-semibold">Delete everything</h2>
           <p className="mt-2 text-mute">
-            Removes your saved results, cached video lengths and any Quick Mode recap from this browser. There is nothing to delete anywhere else, because nothing
-            was ever uploaded.
+            Removes your saved results, video lengths and any Quick Mode recap from this phone or computer. There's nothing to delete anywhere else, because
+            nothing was ever sent to us.
           </p>
           <div className="mt-5 flex flex-wrap items-center gap-4">
             <Button variant="ghost" onClick={deleteAll} disabled={deleted}>

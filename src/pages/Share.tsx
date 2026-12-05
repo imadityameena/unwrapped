@@ -34,7 +34,7 @@ export default function Share() {
           Post your <span className="inline-block -rotate-2 font-script text-[1.15em] font-normal tracking-normal text-gradient">year.</span>
         </h1>
         <p className="mt-5 max-w-2xl text-lg text-mute">
-          1080×1920 images, sized for Instagram, WhatsApp and Snapchat stories. They're drawn on your device, so they never touch a server.
+          Perfectly sized for Instagram, WhatsApp and Snapchat stories. Made just for you, and private until you share them.
           {' '}Tap Share to post to Instagram, WhatsApp, X and more.
         </p>
         {dataset.demo && (

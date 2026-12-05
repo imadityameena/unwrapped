@@ -16,7 +16,7 @@ export default function Upload() {
     <div className="mx-auto max-w-5xl px-5 pb-16 pt-6 sm:px-8">
       <h1 className="font-display text-5xl font-semibold tracking-tight sm:text-6xl">Drop your <span className="font-script font-normal tracking-normal text-gradient">exports</span></h1>
       <p className="mt-3 max-w-xl text-mute">
-        Add one or both. Your files are read right here in your browser and never uploaded.{' '}
+        Add one or both. Your files stay private and never leave your phone or computer.{' '}
         <Link to="/guide" className="text-paper underline decoration-lilac underline-offset-4">
           Don't have them yet?
         </Link>
@@ -37,7 +37,7 @@ export default function Upload() {
         <Dropzone
           platform="spotify"
           title="Spotify"
-          hint="The my_spotify_data.zip from Account privacy. Extended streaming history gives the best results."
+          hint="The file Spotify emails you (my_spotify_data). Extended streaming history gives the best results."
           status={spotify}
           files={files.filter((f) => f.platform === 'spotify')}
           notices={notices.spotify}
@@ -47,7 +47,7 @@ export default function Upload() {
         <Dropzone
           platform="youtube"
           title="YouTube"
-          hint="Your Google Takeout zip with YouTube history in JSON format."
+          hint="Your Google Takeout download with YouTube history (pick JSON when you export)."
           status={youtube}
           files={files.filter((f) => f.platform === 'youtube')}
           notices={notices.youtube}

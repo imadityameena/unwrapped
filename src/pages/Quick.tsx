@@ -267,8 +267,8 @@ export default function Quick() {
       )}
 
       <p className="mt-12 max-w-2xl text-sm text-mute">
-        Screenshots are read on your device with open-source text recognition (Tesseract). The first time, your browser downloads the reader, about 5 MB. Your
-        screenshots are never uploaded or saved.
+        Your screenshots are read right here and never leave your phone or computer. The very first time takes a few extra seconds to get
+        ready.
       </p>
     </div>
   )
@@ -386,7 +386,7 @@ function ReadingStep({ step, total }: { step: Extract<Step, { name: 'reading' }>
       <p className="font-display text-2xl font-semibold">
         {step.preparing ? 'Getting the reader ready…' : `Reading screenshot ${step.index + 1} of ${total}…`}
       </p>
-      <p className="mt-1 text-sm text-mute">{step.preparing ? 'First time only: downloading the text reader (about 5 MB).' : 'On your device. Nothing is uploaded.'}</p>
+      <p className="mt-1 text-sm text-mute">{step.preparing ? 'First time only: getting ready, just a few seconds.' : 'Your screenshots stay private.'}</p>
       <div className="mt-6 h-2 overflow-hidden rounded-full bg-white/10">
         <div className="h-full rounded-full bg-signature transition-[width] duration-300" style={{ width: `${step.preparing ? 4 : Math.max(4, overall * 100)}%` }} />
       </div>

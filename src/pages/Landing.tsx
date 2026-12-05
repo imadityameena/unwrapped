@@ -49,7 +49,7 @@ const TILT = ['-rotate-[1.5deg]', 'rotate-[1deg] sm:translate-y-6', '-rotate-[0.
 
 const STEPS = [
   { n: '01', title: 'Grab your Wrapped', body: 'Screenshot your Spotify Wrapped or YouTube Music Recap. For the full story, request your data export too.' },
-  { n: '02', title: 'Drop them here', body: 'Screenshots or zips, read inside your browser. Nothing is uploaded.' },
+  { n: '02', title: 'Drop them here', body: 'Screenshots or your data files. They stay with you, always.' },
   { n: '03', title: 'Share & compare', body: 'Watch your story, post it to your Instagram story, and see how your taste matches your friends’.' },
 ]
 
@@ -108,13 +108,13 @@ export default function Landing() {
               <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-music opacity-60" />
               <span className="relative inline-flex h-2 w-2 rounded-full bg-music" />
             </span>
-            Processed in your browser. Nothing is uploaded to a server.
+            100% private. Your screenshots and files never leave your phone.
           </p>
         </div>
 
         <div className="relative flex justify-center gap-3 sm:gap-4 lg:-space-x-6 lg:gap-0 lg:justify-end">
           <SpinningSticker
-            text="processed in your browser ✦ 100% private ✦ "
+            text="just for you ✦ 100% private ✦ "
             className="absolute -top-10 left-2 z-10 -rotate-12 sm:-left-6 lg:-top-6"
           >
             <span className="font-script text-2xl leading-none">yours</span>
@@ -192,14 +192,14 @@ export default function Landing() {
         <div className="spotlight glass gradient-border relative overflow-hidden rounded-card p-8 sm:p-12">
           <div aria-hidden className="blob absolute -right-20 -top-20 h-64 w-64 bg-lilac/30" />
           <span className="absolute right-6 top-6 hidden rotate-6 rounded-xl bg-rose px-3 py-1.5 font-script text-2xl text-ink shadow-lg shadow-rose/40 sm:block">
-            no servers!
+            just yours!
           </span>
           <h2 className="relative max-w-2xl font-display text-3xl font-semibold tracking-tight sm:text-4xl">
-            Your history stays <span className="font-script font-normal text-gradient">on your device.</span>
+            Your music stays <span className="font-script font-normal text-gradient">with you.</span>
           </h2>
           <p className="relative mt-4 max-w-2xl text-mute">
-            Your files are read and analysed inside this browser tab. We don't have accounts, we don't store uploads, and we can't
-            see what you listen to.{' '}
+            Everything happens right on your phone or computer. No sign-up, nothing saved on our side, and we can never see what
+            you listen to.{' '}
             <Link to="/privacy" className="text-paper underline decoration-lilac underline-offset-4">
               Read how it works
             </Link>
